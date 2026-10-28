@@ -1,5 +1,5 @@
 /* ===================================================
-   Drug Path Visualiser — BioLumen Pharmacology Theme Tokens
+   Drug Path Visualiser — Pharmacology Theme Tokens
    Established from Stitch Design Specifications
    =================================================== */
 
@@ -38,7 +38,8 @@
   --color-primary-light: #E6F5F4;
   --color-surface-tint: #167D78;
   --brand-teal: #167D78;
-  --brand-cyan: #167D78; /* Aliased to prevent legacy breakage */
+  --brand-cyan: #167D78;
+  /* Aliased to prevent legacy breakage */
 
   /* Secondary Accent (Soft Pharmacological Sage Green) */
   --color-secondary: #4A7C59;
@@ -262,6 +263,11 @@ button {
   font-weight: 600;
 }
 
+.nav-item-link.admin-nav-pill.active,
+.mobile-nav-link.admin-nav-link.active {
+  color: #ffffff !important;
+}
+
 .nav-utilities {
   display: flex;
   align-items: center;
@@ -306,6 +312,7 @@ button {
   .sign-in-btn {
     display: inline-flex;
   }
+
   .user-greeting-name {
     display: inline-block !important;
   }
@@ -589,7 +596,7 @@ button {
 }
 
 /* ===================================================
-   Task 04: BioLumen Reusable UI Component Primitives
+   Task 04: Reusable UI Component Primitives
    =================================================== */
 
 /* --- 1. Button Styles --- */
@@ -1220,4 +1227,18 @@ button {
   flex-wrap: wrap;
   gap: var(--space-sm);
   align-items: center;
+}
+
+/* Ensure Admin Portal text & shield icon are crisp white inside the green pill */
+a[href*="/admin"].active,
+.nav-link.active[href*="/admin"],
+.nav-item.active[href*="/admin"] {
+  background-color: #0d766e !important;
+  color: #ffffff !important;
+}
+
+a[href*="/admin"].active *,
+.nav-link.active[href*="/admin"] * {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }

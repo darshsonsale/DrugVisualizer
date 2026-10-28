@@ -71,7 +71,7 @@ export const LoginPage: React.FC = () => {
           <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
             school
           </span>
-          BioLumen Learning Portal
+          Learning Portal
         </span>
 
         <h1 className="auth-title">

@@ -7,7 +7,7 @@ export interface AppMetadata {
   name: string;
   version: string;
   environment: string;
-  theme: 'biolumen-pharmacology';
+  theme: 'pharmacology';
 }
 
 export type StatusState = 'idle' | 'loading' | 'success' | 'error';

@@ -1,5 +1,4 @@
-# ==============================================================================
-# Drug Path Visualiser (BioLumen) — Backend Production Dockerfile
+# Drug Path Visualiser — Backend Production Dockerfile
 # Multi-stage build producing an optimized, non-root Node.js production runtime.
 # ==============================================================================
 

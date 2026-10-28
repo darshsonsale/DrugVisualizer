@@ -1,5 +1,4 @@
-# ==============================================================================
-# Drug Path Visualiser (BioLumen) — Production Nginx Configuration Template
+# Drug Path Visualiser — Production Nginx Configuration Template
 # Provides reverse proxying, TLS termination, gzip compression, & caching rules.
 # ==============================================================================
 

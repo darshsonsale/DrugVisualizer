@@ -75,14 +75,13 @@ export const MedicineSelector: React.FC<MedicineSelectorProps> = ({
           routeName: 'Drug Journey (Oral Route)',
           row1: [
             { name: 'Mouth', organAsset: '/assets/organs/mouth.png' },
-            { name: 'Esophagus', organAsset: '/assets/organs/esophagus.png' },
             { name: 'Stomach', organAsset: '/assets/organs/stomach.png' },
             { name: 'Small Intestine', organAsset: '/assets/organs/small-intestine.png' },
+            { name: 'Liver', organAsset: '/assets/organs/liver.png' },
           ],
           row2: [
             { name: 'Bloodstream', organAsset: '/assets/organs/bloodstream.png' },
-            { name: 'Liver', organAsset: '/assets/organs/liver.png' },
-            { name: 'Body Tissues', organAsset: '/assets/organs/body-tissues.png' },
+            { name: 'Target Sites', organAsset: '/assets/organs/body-tissues.png' },
             { name: 'Kidneys', organAsset: '/assets/organs/kidneys.png' },
           ],
         };

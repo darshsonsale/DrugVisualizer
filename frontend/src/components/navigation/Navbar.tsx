@@ -63,13 +63,13 @@ export const Navbar: React.FC = () => {
 
       <div className="navbar-inner">
         {/* Brand Logo */}
-        <Link to="/" className="brand-link" aria-label="Drug Path Visualiser Home">
+        <Link to="/" className="brand-link" aria-label="DrugTrek Home">
           <div className="brand-icon-box">
             <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
               medication
             </span>
           </div>
-          <span className="brand-title">Drug Path Visualiser</span>
+          <span className="brand-title">DrugTrek</span>
         </Link>
 
         {/* Center Desktop Navigation Pills */}
@@ -92,13 +92,13 @@ export const Navbar: React.FC = () => {
               className={({ isActive }) =>
                 `nav-item-link admin-nav-pill ${isActive ? 'active' : ''}`
               }
-              style={{
+              style={({ isActive }) => ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                color: 'var(--color-primary-container, #00e5ff)',
+                color: isActive ? '#ffffff' : 'var(--color-primary, #167D78)',
                 fontWeight: 700
-              }}
+              })}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
                 admin_panel_settings
@@ -176,7 +176,7 @@ export const Navbar: React.FC = () => {
               {isAuthenticated ? (
                 <>
                   <div className="profile-dropdown-user">
-                    <span className="profile-dropdown-name">{user?.name || 'BioLumen User'}</span>
+                    <span className="profile-dropdown-name">{user?.name || 'Learner'}</span>
                     <span className="profile-dropdown-email">{user?.email}</span>
                     <span className={`profile-dropdown-role ${user?.role === 'admin' ? 'admin-role' : ''}`}>
                       {user?.role?.toUpperCase() || 'LEARNER'}
@@ -194,7 +194,7 @@ export const Navbar: React.FC = () => {
                           alignItems: 'center',
                           gap: '8px',
                           padding: '8px 12px',
-                          color: 'var(--color-primary-container, #00e5ff)',
+                          color: 'var(--color-primary, #167D78)',
                           textDecoration: 'none',
                           fontSize: '14px',
                           fontWeight: 700
@@ -217,7 +217,7 @@ export const Navbar: React.FC = () => {
                           alignItems: 'center',
                           gap: '8px',
                           padding: '8px 12px',
-                          color: 'var(--color-primary-container, #00e5ff)',
+                          color: 'var(--color-primary, #167D78)',
                           textDecoration: 'none',
                           fontSize: '13px',
                           fontWeight: 600
@@ -248,7 +248,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <div style={{ padding: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ padding: '4px 8px' }}>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <span style={{ fontSize: '11px', color: 'var(--color-on-surface-variant, #475569)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       Portal Access
                     </span>
                   </div>
@@ -261,15 +261,15 @@ export const Navbar: React.FC = () => {
                       gap: '8px',
                       padding: '8px 12px',
                       borderRadius: '6px',
-                      background: 'var(--color-surface-container-high, #242a34)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: '#fff',
+                      background: 'var(--color-primary, #167D78)',
+                      border: '1px solid var(--color-primary, #167D78)',
+                      color: '#ffffff',
                       fontSize: '13px',
                       fontWeight: 600,
                       textDecoration: 'none'
                     }}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#4edea3' }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#ffffff' }}>
                       login
                     </span>
                     <span>1. Sign In (Regular User)</span>
@@ -284,21 +284,21 @@ export const Navbar: React.FC = () => {
                       gap: '8px',
                       padding: '8px 12px',
                       borderRadius: '6px',
-                      background: 'transparent',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      color: '#cbd5e1',
+                      background: 'var(--color-surface-container-high, #EDF3EF)',
+                      border: '1px solid var(--border-subtle, #C5D8CD)',
+                      color: 'var(--color-on-surface, #1E293B)',
                       fontSize: '13px',
-                      fontWeight: 500,
+                      fontWeight: 600,
                       textDecoration: 'none'
                     }}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#38bdf8' }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-primary, #167D78)' }}>
                       person_add
                     </span>
                     <span>2. Register New Account</span>
                   </Link>
 
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
+                  <div style={{ height: '1px', background: 'var(--border-subtle, #E2ECE5)', margin: '4px 0' }} />
 
                   <Link
                     to="/admin/login"
@@ -309,15 +309,15 @@ export const Navbar: React.FC = () => {
                       gap: '8px',
                       padding: '8px 12px',
                       borderRadius: '6px',
-                      background: 'rgba(0, 229, 255, 0.12)',
-                      border: '1px solid rgba(0, 229, 255, 0.35)',
-                      color: 'var(--color-primary-container, #00e5ff)',
+                      background: 'var(--color-primary-light, #E6F5F4)',
+                      border: '1px solid rgba(22, 125, 120, 0.35)',
+                      color: 'var(--color-primary, #167D78)',
                       fontSize: '13px',
                       fontWeight: 700,
                       textDecoration: 'none'
                     }}
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-primary, #167D78)' }}>
                       admin_panel_settings
                     </span>
                     <span>3. Administrator Sign In</span>

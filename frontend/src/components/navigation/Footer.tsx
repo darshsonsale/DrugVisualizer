@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
           >
             science
           </span>
-          <span>Drug Path Visualiser • Pharmacokinetics Simulation Console</span>
+          <span>DrugTrek • Pharmacokinetics Simulation Console</span>
         </div>
 
         <nav className="footer-links" aria-label="Footer Quick Links">

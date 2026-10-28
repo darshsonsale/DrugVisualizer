@@ -2,7 +2,7 @@
   "name": "drug-path-visualiser-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Drug Path Visualiser - Modular Monolith REST API Backend",
+  "description": "DrugTrek - Modular Monolith REST API Backend",
   "main": "dist/server.js",
   "type": "module",
   "scripts": {

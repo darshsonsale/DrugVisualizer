@@ -73,10 +73,10 @@ export const ContentEditModal: React.FC<ContentEditModalProps> = ({
       <div className="admin-modal-card">
         <div className="admin-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="material-symbols-outlined" style={{ color: 'var(--color-primary-container)' }}>
+            <span className="material-symbols-outlined" style={{ color: 'var(--color-primary, #167D78)' }}>
               edit_note
             </span>
-            <h3 style={{ margin: 0, fontSize: '18px', color: '#fff' }}>
+            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)' }}>
               Edit Station Content: {node.node_name}
             </h3>
           </div>

@@ -269,7 +269,7 @@ export const HomePage: React.FC = () => {
                 Educational &amp; Academic Simulation Notice
               </h4>
               <p style={{ fontSize: '0.825rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Drug Path Visualiser is an interactive didactic aid intended solely for
+                DrugTrek is an interactive didactic aid intended solely for
                 educational, academic, and pharmacological training purposes. It does not
                 constitute formal medical diagnosis or personal clinical advice. Always follow
                 healthcare provider guidelines when administering medications.

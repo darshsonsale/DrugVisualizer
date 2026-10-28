@@ -26,30 +26,30 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
         margin: '80px auto',
         padding: '32px',
         borderRadius: '16px',
-        background: 'var(--color-surface-container, #19202a)',
-        border: '1px solid var(--color-surface-container-highest, #2e353f)',
+        background: 'var(--color-surface-container, #FFFFFF)',
+        border: '1px solid var(--color-outline-sage, #E2E8F0)',
         textAlign: 'center',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.4)'
+        boxShadow: '0 8px 32px rgba(0,0,0,0.06)'
       }}>
         <div style={{
           width: '56px',
           height: '56px',
           margin: '0 auto 16px',
           borderRadius: '50%',
-          background: 'rgba(0, 229, 255, 0.12)',
+          background: 'rgba(22, 125, 120, 0.12)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--color-primary-container, #00e5ff)'
+          color: 'var(--color-primary, #167D78)'
         }}>
           <span className="material-symbols-outlined" style={{ fontSize: '32px' }}>
             admin_panel_settings
           </span>
         </div>
-        <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#fff', margin: '0 0 8px' }}>
-          BioLumen Admin Portal
+        <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)', margin: '0 0 8px' }}>
+          Administrator Portal
         </h2>
-        <p style={{ color: '#94a3b8', fontSize: '14px', lineHeight: 1.6, margin: '0 0 24px' }}>
+        <p style={{ color: 'var(--color-on-surface-variant, #475569)', fontSize: '14px', lineHeight: 1.6, margin: '0 0 24px' }}>
           This area is restricted to authorized platform administrators for managing pathway descriptions, transit milestones, and question bank clarity.
         </p>
 
@@ -63,8 +63,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
               gap: '8px',
               padding: '12px 20px',
               borderRadius: '8px',
-              background: 'var(--color-primary-container, #00e5ff)',
-              color: 'var(--color-on-primary-container, #00626e)',
+              background: 'var(--color-primary, #167D78)',
+              color: '#FFFFFF',
               textDecoration: 'none',
               fontWeight: 700,
               fontSize: '15px',
@@ -87,8 +87,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
               padding: '12px 20px',
               borderRadius: '8px',
               background: 'transparent',
-              color: '#94a3b8',
-              border: '1px solid #334155',
+              color: 'var(--color-on-surface, #1E293B)',
+              border: '1px solid var(--color-outline-sage, #CBD5E1)',
               textDecoration: 'none',
               fontWeight: 600,
               fontSize: '14px',
@@ -110,9 +110,10 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
         margin: '80px auto',
         padding: '32px',
         borderRadius: '16px',
-        background: 'var(--color-surface-container, #19202a)',
+        background: 'var(--color-surface-container, #FFFFFF)',
         border: '1px solid rgba(239, 68, 68, 0.3)',
-        textAlign: 'center'
+        textAlign: 'center',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.06)'
       }}>
         <div style={{
           width: '56px',
@@ -129,11 +130,11 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
             lock
           </span>
         </div>
-        <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#fff', margin: '0 0 8px' }}>
+        <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)', margin: '0 0 8px' }}>
           Administrative Access Denied
         </h2>
-        <p style={{ color: '#94a3b8', fontSize: '14px', lineHeight: 1.6, margin: '0 0 16px' }}>
-          Current session for <strong style={{ color: '#fff' }}>{user?.email}</strong> has role <span style={{ color: '#f59e0b', fontWeight: 700 }}>{user?.role}</span>, which lacks administrative permissions.
+        <p style={{ color: 'var(--color-on-surface-variant, #475569)', fontSize: '14px', lineHeight: 1.6, margin: '0 0 16px' }}>
+          Current session for <strong style={{ color: 'var(--color-on-surface, #1E293B)' }}>{user?.email}</strong> has role <span style={{ color: '#b45309', fontWeight: 700 }}>{user?.role}</span>, which lacks administrative permissions.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -146,8 +147,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
               gap: '8px',
               padding: '12px 20px',
               borderRadius: '8px',
-              background: 'var(--color-primary-container, #00e5ff)',
-              color: 'var(--color-on-primary-container, #00626e)',
+              background: 'var(--color-primary, #167D78)',
+              color: '#FFFFFF',
               textDecoration: 'none',
               fontWeight: 700,
               fontSize: '14px',
@@ -166,8 +167,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children }) =>
               padding: '10px 16px',
               borderRadius: '8px',
               background: 'transparent',
-              color: '#94a3b8',
-              border: '1px solid #334155',
+              color: 'var(--color-on-surface, #1E293B)',
+              border: '1px solid var(--color-outline-sage, #CBD5E1)',
               fontWeight: 600,
               cursor: 'pointer'
             }}

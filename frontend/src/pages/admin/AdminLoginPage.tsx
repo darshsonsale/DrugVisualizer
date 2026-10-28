@@ -51,7 +51,7 @@ export const AdminLoginPage: React.FC = () => {
 
         <h1 className="auth-title">Administrator Sign In</h1>
         <p className="auth-subtitle">
-          Secure identity verification for BioLumen clinical reviewers, medical content editors, and system administrators.
+          Secure identity verification for clinical reviewers, medical content editors, and system administrators.
         </p>
 
         {error && (
@@ -72,7 +72,7 @@ export const AdminLoginPage: React.FC = () => {
               className="auth-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. admin or admin@biolumen.org"
+              placeholder="e.g. admin"
               required
               autoComplete="username"
             />

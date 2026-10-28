@@ -96,13 +96,13 @@ export const AboutPage: React.FC = () => {
       {/* ===================================================================
           1. HERO SECTION (Clear & Simple Language)
           =================================================================== */}
-      <section className="about-hero" aria-label="About BioLumen Introduction">
+      <section className="about-hero" aria-label="About DrugTrek Introduction">
         <div className="about-hero__content">
           <div className="about-eyebrow">
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
               biotech
             </span>
-            <span>ABOUT BIOLUMEN</span>
+            <span>ABOUT DRUGTREK</span>
           </div>
 
           <h1 className="about-hero__title">
@@ -111,7 +111,7 @@ export const AboutPage: React.FC = () => {
           </h1>
 
           <p className="about-hero__subtitle">
-            BioLumen makes learning medicine simple and visual. Watch how medicines travel
+            DrugTrek makes learning medicine simple and visual. Watch how medicines travel
             through your body step-by-step—from the moment you take them, to how they help
             you feel better, to how your body clears them out.
           </p>
@@ -138,13 +138,13 @@ export const AboutPage: React.FC = () => {
           <div className="about-hero__img-box">
             <img
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcxvqAuhfBz7s4dsQn8gU807l38WsKo_W8EzXp7PAGvIfJu29glEirq27pb0o215Z4Lf9GaYD2qJPoahFX8Y-IycTy4kKdQnOWW9V_JQgY_wqe7pv4ZenaA9HN4sVCDRDHBg5-xKgRL_IbGlsPtXwrdydGnNJMSmGzHsXh9dV3mOTRNTLnOZq3tdZE6ChkITdV03ZQgCQ6P9YBoKFbap5KOZjNiyc-60tHBraEWWA1"
-              alt="BioLumen 3D human body visualization showing medicine pathway milestones"
+              alt="3D human body visualization showing medicine pathway milestones"
               className="about-hero__img"
             />
             <div className="about-hero__img-overlay" aria-hidden="true" />
             <div className="about-hero__status-badge">
               <span className="about-hero__status-dot" aria-hidden="true" />
-              <span>BioLumen 3D Simulation</span>
+              <span>3D Simulation</span>
             </div>
             <div className="about-hero__card-footer">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -178,7 +178,7 @@ export const AboutPage: React.FC = () => {
             What Our Project Actually Does
           </h2>
           <p className="about-section__desc">
-            We built BioLumen to make learning about medicines simple, visual, and easy to understand for everyone.
+            We built DrugTrek to make learning about medicines simple, visual, and easy to understand for everyone.
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export const AboutPage: React.FC = () => {
             Features of Our Project
           </h2>
           <p className="about-section__desc">
-            Here are the main features you can use inside BioLumen to learn easily.
+            Here are the main features you can use inside DrugTrek to learn easily.
           </p>
         </div>
 

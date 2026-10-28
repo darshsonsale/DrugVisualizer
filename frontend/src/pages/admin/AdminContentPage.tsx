@@ -189,7 +189,7 @@ export const AdminContentPage: React.FC = () => {
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
               admin_panel_settings
             </span>
-            BioLumen Administrative Portal
+            Administrative Portal
           </span>
           <h1 className="admin-title">Content &amp; Assessment Management</h1>
           <p className="admin-subtitle">
@@ -221,9 +221,10 @@ export const AdminContentPage: React.FC = () => {
         <div style={{
           padding: '12px 18px',
           borderRadius: '8px',
-          background: 'rgba(78, 222, 163, 0.15)',
-          border: '1px solid rgba(78, 222, 163, 0.35)',
-          color: '#4edea3',
+          background: 'rgba(22, 125, 120, 0.12)',
+          border: '1px solid rgba(22, 125, 120, 0.3)',
+          color: 'var(--color-primary, #167D78)',
+          fontWeight: 600,
           fontSize: '14px',
           marginBottom: '20px',
           display: 'flex',
@@ -288,7 +289,7 @@ export const AdminContentPage: React.FC = () => {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
+        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--color-on-surface-variant, #475569)' }}>
           Loading administrative content...
         </div>
       ) : error ? (
@@ -349,7 +350,7 @@ export const AdminContentPage: React.FC = () => {
         /* Pathway Transitions / Edges View */
         <div className="admin-transitions-list">
           <div className="admin-integrity-notice">
-            <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary-container, #00e5ff)' }}>
+            <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary, #167D78)' }}>
               shield
             </span>
             <span>
@@ -444,14 +445,14 @@ export const AdminContentPage: React.FC = () => {
           <div className="admin-quiz-workspace">
             <div className="admin-quiz-settings-card">
               <div>
-                <h3 style={{ margin: 0, fontSize: '18px', color: '#fff' }}>{quiz.title}</h3>
-                <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '14px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)' }}>{quiz.title}</h3>
+                <p style={{ margin: '4px 0 0', color: 'var(--color-on-surface-variant, #475569)', fontSize: '14px' }}>
                   {quiz.description || 'Assessment engine evaluating pathway understanding.'}
                 </p>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <label style={{ fontSize: '14px', color: '#cbd5e1' }}>Pass Threshold (%):</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-on-surface, #1E293B)' }}>Pass Threshold (%):</label>
                 <input
                   type="number"
                   min="0"
@@ -463,9 +464,9 @@ export const AdminContentPage: React.FC = () => {
                     width: '84px',
                     padding: '8px 12px',
                     borderRadius: '8px',
-                    background: '#080f1d',
-                    color: '#fff',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    background: 'var(--color-surface-container-high, #EDF3EF)',
+                    color: 'var(--color-on-surface, #1E293B)',
+                    border: '1px solid var(--border-subtle, #C5D8CD)',
                     fontSize: '14px',
                     fontWeight: 700
                   }}
@@ -530,10 +531,10 @@ export const AdminContentPage: React.FC = () => {
                         boxSizing: 'border-box',
                         padding: '12px 14px',
                         borderRadius: '10px',
-                        background: '#080f1d',
-                        color: '#f8fafc',
-                        border: '1px solid #00e5ff',
-                        boxShadow: '0 0 0 3px rgba(0, 229, 255, 0.15)',
+                        background: 'var(--color-surface, #F4F7F5)',
+                        color: 'var(--color-on-surface, #1E293B)',
+                        border: '1px solid var(--color-primary, #167D78)',
+                        boxShadow: '0 0 0 3px rgba(22, 125, 120, 0.15)',
                         fontSize: '14px',
                         lineHeight: '1.5',
                         resize: 'vertical',
@@ -541,7 +542,7 @@ export const AdminContentPage: React.FC = () => {
                       }}
                     />
                   ) : (
-                    <p style={{ margin: '8px 0', fontSize: '15px', fontWeight: 600, color: '#f1f5f9' }}>
+                    <p className="admin-question-text">
                       {q.question_text}
                     </p>
                   )}
@@ -551,7 +552,7 @@ export const AdminContentPage: React.FC = () => {
                       <div key={opt.id} className="admin-option-row">
                         <div>
                           <span className="opt-key">({opt.id})</span>
-                          <span style={{ marginLeft: '8px', color: '#e2e8f0' }}>{opt.option_text}</span>
+                          <span className="admin-option-text">{opt.option_text}</span>
                         </div>
                         <button
                           type="button"

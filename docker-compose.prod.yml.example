@@ -1,5 +1,4 @@
-# ==============================================================================
-# Drug Path Visualiser (BioLumen) — Production Compose Template (Example)
+# Drug Path Visualiser — Production Compose Template (Example)
 # Demonstrates containerized modular-monolith backend, frontend Nginx, & PostgreSQL.
 # Copy to docker-compose.prod.yml and supply production secrets via environment.
 # ==============================================================================

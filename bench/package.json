@@ -1,0 +1,8 @@
+{
+  "name": "drug-visualizer-benchmarks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

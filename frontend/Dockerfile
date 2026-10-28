@@ -1,5 +1,4 @@
-# ==============================================================================
-# Drug Path Visualiser (BioLumen) — Frontend Production Dockerfile
+# Drug Path Visualiser — Frontend Production Dockerfile
 # Multi-stage build producing static distribution served via Nginx Alpine.
 # ==============================================================================
 

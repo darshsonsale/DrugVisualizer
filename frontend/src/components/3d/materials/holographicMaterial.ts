@@ -1,5 +1,5 @@
 /**
- * Drug Path Visualiser - BioLumen Holographic Materials Configuration
+ * Drug Path Visualiser - Holographic Materials Configuration
  */
 
 import * as THREE from 'three';

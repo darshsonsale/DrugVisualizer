@@ -25,7 +25,7 @@ export const NotFoundPage: React.FC = () => {
         <h1 className="placeholder-title">Page Not Found</h1>
 
         <p className="placeholder-desc">
-          The requested route does not exist within the Drug Path Visualiser. Please return
+          The requested route does not exist within DrugTrek. Please return
           to the home launchpad or explore the interactive pathway.
         </p>
 

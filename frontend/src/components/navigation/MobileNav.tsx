@@ -35,13 +35,13 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
           className={({ isActive }) =>
             `mobile-nav-link admin-nav-link ${isActive ? 'active' : ''}`
           }
-          style={{
+          style={({ isActive }) => ({
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            color: 'var(--color-primary-container, #00e5ff)',
+            color: isActive ? '#ffffff' : 'var(--color-primary, #167D78)',
             fontWeight: 700
-          }}
+          })}
         >
           <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
             admin_panel_settings
@@ -63,8 +63,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
                 gap: '8px',
                 padding: '10px 16px',
                 borderRadius: '8px',
-                background: 'var(--color-surface-container-high, #242a34)',
-                color: '#fff',
+                background: 'var(--color-primary, #167D78)',
+                color: '#ffffff',
                 fontSize: '14px',
                 fontWeight: 600,
                 textDecoration: 'none'
@@ -86,9 +86,9 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
                 gap: '8px',
                 padding: '10px 16px',
                 borderRadius: '8px',
-                background: 'rgba(0, 229, 255, 0.12)',
-                border: '1px solid rgba(0, 229, 255, 0.35)',
-                color: 'var(--color-primary-container, #00e5ff)',
+                background: 'var(--color-primary-light, #E6F5F4)',
+                border: '1px solid rgba(22, 125, 120, 0.35)',
+                color: 'var(--color-primary, #167D78)',
                 fontSize: '14px',
                 fontWeight: 700,
                 textDecoration: 'none'
@@ -104,7 +104,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-on-surface)' }}>
-                {user?.name || 'BioLumen User'}
+                {user?.name || 'Learner'}
               </span>
               <span style={{ fontSize: '12px', color: 'var(--color-on-surface-variant)' }}>
                 {user?.email} ({user?.role})

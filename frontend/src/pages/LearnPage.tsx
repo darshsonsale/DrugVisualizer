@@ -178,43 +178,43 @@ export const LearnPage: React.FC = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem', marginTop: '0.5rem' }}>
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-container, #00e5ff)' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary, #167D78)' }}>
                     ABSORPTION
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #dce3f0)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
                     {data.adme_overview.absorption}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-secondary, #4edea3)' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-secondary, #4A7C59)' }}>
                     DISTRIBUTION
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #dce3f0)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
                     {data.adme_overview.distribution}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-tertiary-container, #ffc589)' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-tertiary, #B86B1F)' }}>
                     METABOLISM
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #dce3f0)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
                     {data.adme_overview.metabolism}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f38ba8' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7C3AED' }}>
                     EXCRETION
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #dce3f0)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
                     {data.adme_overview.excretion}
                   </span>
                 </div>
               </div>
 
-              <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
+              <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--color-on-surface-variant, #475569)' }}>
                 <strong>Evidence Sources:</strong> {data.adme_overview.source}
               </div>
             </div>
@@ -345,10 +345,10 @@ export const LearnPage: React.FC = () => {
                 cloud_off
               </span>
               <div>
-                <strong style={{ fontSize: '0.9rem', color: '#fca5a5', display: 'block' }}>
+                <strong style={{ fontSize: '0.9rem', color: '#b91c1c', display: 'block' }}>
                   Educational Content Unavailable
                 </strong>
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
+                <span style={{ fontSize: '0.8rem', color: '#7f1d1d' }}>
                   {error}
                 </span>
               </div>
@@ -362,9 +362,9 @@ export const LearnPage: React.FC = () => {
                 gap: '0.4rem',
                 padding: '0.45rem 0.9rem',
                 borderRadius: '8px',
-                background: 'rgba(239, 68, 68, 0.15)',
+                background: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.4)',
-                color: '#fee2e2',
+                color: '#b91c1c',
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 cursor: 'pointer',

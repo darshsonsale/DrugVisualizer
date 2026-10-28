@@ -24,7 +24,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('biolumen_auth_token'));
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('drug_path_auth_token') || localStorage.getItem('biolumen_auth_token'));
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,18 +34,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(session.token);
       setUser(session.user);
       apiClient.setAuthToken(session.token);
-      localStorage.setItem('biolumen_auth_token', session.token);
+      localStorage.setItem('drug_path_auth_token', session.token);
+      localStorage.removeItem('biolumen_auth_token');
     } else {
       setToken(null);
       setUser(null);
       apiClient.setAuthToken(null);
+      localStorage.removeItem('drug_path_auth_token');
       localStorage.removeItem('biolumen_auth_token');
     }
   }, []);
 
   // Restore authenticated session from persistent storage on initial load
   useEffect(() => {
-    const savedToken = localStorage.getItem('biolumen_auth_token');
+    const savedToken = localStorage.getItem('drug_path_auth_token') || localStorage.getItem('biolumen_auth_token');
     if (savedToken && !user) {
       setLoading(true);
       apiClient.setAuthToken(savedToken);
@@ -56,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .catch((err) => {
           console.warn('[AuthContext] Stored session verification failed:', err);
+          localStorage.removeItem('drug_path_auth_token');
           localStorage.removeItem('biolumen_auth_token');
           apiClient.setAuthToken(null);
           setToken(null);
@@ -214,7 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(true);
     setError(null);
     try {
-      const adminToken = 'mock-google-token:google-demo-admin-biolumen:admin@biolumen.org:BioLumen+Admin';
+      const adminToken = 'mock-google-token:google-demo-admin-biolumen:admin@biolumen.org:Admin';
       const session = await AuthService.verifyGoogleIdToken(adminToken);
       setSession(session);
       setError(null);
