@@ -1,12 +1,27 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import {
+  validateEmailAddress,
+  validateSignInIdentifier,
+  validateSignInPassword,
+  validatePasswordStrength,
+  validateFullName,
+  extractFieldErrors
+} from '../../utils/validation';
 import '../../styles/auth.css';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/';
+  const initialMode =
+    location.pathname === '/signup' ||
+    searchParams.get('mode') === 'signup' ||
+    searchParams.get('mode') === 'register'
+      ? 'signup'
+      : 'signin';
 
   const {
     loginWithPassword,
@@ -16,13 +31,38 @@ export const LoginPage: React.FC = () => {
     isAuthenticated
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'signin' | 'register'>('signin');
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get('expired') === '1' ? 'Your session has expired. Please sign in again.' : null
+  );
+  const [successMessage, setSuccessMessage] = useState<string | null>(
+    searchParams.get('registered') === '1'
+      ? 'Account created successfully. Please sign in with your new credentials.'
+      : searchParams.get('reset') === '1'
+      ? 'Your password has been reset successfully. Please sign in with your new password.'
+      : null
+  );
+  const [duplicateEmailConflict, setDuplicateEmailConflict] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    if (
+      location.pathname === '/signup' ||
+      searchParams.get('mode') === 'signup' ||
+      searchParams.get('mode') === 'register'
+    ) {
+      setActiveTab('signup');
+    } else if (location.pathname === '/login' && !searchParams.get('mode')) {
+      setActiveTab('signin');
+    }
+  }, [location.pathname, searchParams]);
 
   React.useEffect(() => {
     if (isAuthenticated) {
@@ -34,31 +74,113 @@ export const LoginPage: React.FC = () => {
     }
   }, [isAuthenticated, user, navigate, redirectPath]);
 
+  const clearFieldError = (field: string) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  const switchTab = (tab: 'signin' | 'signup') => {
+    setActiveTab(tab);
+    setError(null);
+    setSuccessMessage(null);
+    setDuplicateEmailConflict(false);
+    setFieldErrors({});
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
+
+    const nextErrors: Record<string, string> = {};
+    const idErr = validateSignInIdentifier(email);
+    if (idErr) nextErrors.email = idErr;
+
+    const passErr = validateSignInPassword(password);
+    if (passErr) nextErrors.password = passErr;
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     try {
-      await loginWithPassword(email, password);
+      await loginWithPassword(email.trim(), password);
       // Navigation handled by useEffect
     } catch (err: any) {
+      const apiFields = extractFieldErrors(err);
+      if (Object.keys(apiFields).length > 0) {
+        setFieldErrors(apiFields);
+      }
       setError(err.message || 'Sign in failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
+    setDuplicateEmailConflict(false);
+
+    const nextErrors: Record<string, string> = {};
+    const nameErr = validateFullName(name);
+    if (nameErr) nextErrors.name = nameErr;
+
+    const emailErr = validateEmailAddress(email);
+    if (emailErr) nextErrors.email = emailErr;
+
+    const passErr = validatePasswordStrength(password);
+    if (passErr) nextErrors.password = passErr;
+
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your password.';
+    } else if (confirmPassword !== password) {
+      nextErrors.confirmPassword = 'Passwords do not match. Please re-enter the same password.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     try {
-      await registerWithPassword(email, password, name);
-      // Navigation handled by useEffect
+      const normalizedEmail = email.trim().toLowerCase();
+      await registerWithPassword(normalizedEmail, password, name.trim() || undefined);
+      // Do NOT auto-login; redirect to Sign-In tab with clear success banner
+      setEmail(normalizedEmail);
+      setPassword('');
+      setConfirmPassword('');
+      setName('');
+      setActiveTab('signin');
+      setSuccessMessage('Account created successfully. Please sign in with your new credentials.');
+      if (location.pathname !== '/login') {
+        navigate('/login?registered=1', { replace: true });
+      }
     } catch (err: any) {
-      setError(err.message || 'Registration failed. Please check your details.');
+      const apiFields = extractFieldErrors(err);
+      if (err?.status === 409) {
+        setDuplicateEmailConflict(true);
+        if (!apiFields.email) {
+          apiFields.email = err.message || 'An account with this email address already exists.';
+        }
+      }
+      if (Object.keys(apiFields).length > 0) {
+        setFieldErrors(apiFields);
+      }
+      setError(err.message || 'Sign up failed. Please check your details.');
     } finally {
       setLoading(false);
     }
@@ -66,6 +188,12 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="auth-page-container">
+      <div className="auth-brand-nav">
+        <Link to="/" className="auth-home-link" title="Return to DrugTrek Home">
+          <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>arrow_back</span>
+          <span>Back to DrugTrek</span>
+        </Link>
+      </div>
       <div className="auth-card">
         <span className="auth-badge learner">
           <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
@@ -80,20 +208,17 @@ export const LoginPage: React.FC = () => {
         <p className="auth-subtitle">
           {activeTab === 'signin'
             ? 'Sign in to sync your molecular pharmacology progress, quiz mastery, and personalized insights.'
-            : 'Join students and educators mastering pharmacokinetics and dynamic biological pathways.'}
+            : 'Sign up as a learner to track your pharmacokinetic pathways, quiz mastery, and study progress.'}
         </p>
 
-        {/* 3 Clearly Distinguishable Options */}
+        {/* Clearly Distinguishable Sign In & Sign Up Tabs */}
         <div className="auth-tabs" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'signin'}
             className={`auth-tab-btn ${activeTab === 'signin' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('signin');
-              setError(null);
-            }}
+            onClick={() => switchTab('signin')}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
               login
@@ -104,19 +229,25 @@ export const LoginPage: React.FC = () => {
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'register'}
-            className={`auth-tab-btn ${activeTab === 'register' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('register');
-              setError(null);
-            }}
+            aria-selected={activeTab === 'signup'}
+            className={`auth-tab-btn ${activeTab === 'signup' ? 'active' : ''}`}
+            onClick={() => switchTab('signup')}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
               person_add
             </span>
-            <span>2. Register</span>
+            <span>2. Sign Up</span>
           </button>
         </div>
+
+        {successMessage && (
+          <div className="auth-success-box" role="status" style={{ marginBottom: '18px' }}>
+            <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-primary, #167D78)' }}>
+              check_circle
+            </span>
+            <span>{successMessage}</span>
+          </div>
+        )}
 
         {error && (
           <div className="auth-error-box" role="alert" style={{ marginBottom: '18px' }}>
@@ -128,33 +259,55 @@ export const LoginPage: React.FC = () => {
         )}
 
         {activeTab === 'signin' ? (
-          <form onSubmit={handleSignIn} className="auth-form">
+          <form onSubmit={handleSignIn} className="auth-form" noValidate>
             <div className="auth-field">
               <label htmlFor="signin-email">Email Address / Username</label>
               <input
                 id="signin-email"
                 type="text"
-                className="auth-input"
+                className={`auth-input ${fieldErrors.email ? 'auth-input-error' : ''}`}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. Yash Wadhwani or name@university.edu"
-                required
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
+                onBlur={() => {
+                  if (email) {
+                    const err = validateSignInIdentifier(email);
+                    if (err) setFieldErrors((prev) => ({ ...prev, email: err }));
+                  }
+                }}
+                placeholder="Enter your email or username"
                 autoComplete="username"
+                aria-invalid={Boolean(fieldErrors.email)}
               />
+              {fieldErrors.email && (
+                <span className="auth-field-error" role="alert">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
             <div className="auth-field">
-              <label htmlFor="signin-password">Password</label>
+              <div className="auth-label-row">
+                <label htmlFor="signin-password">Password</label>
+                <Link to="/forgot-password" className="auth-forgot-link">
+                  Forgot password?
+                </Link>
+              </div>
               <div className="auth-input-wrapper">
                 <input
                   id="signin-password"
                   type={showPassword ? 'text' : 'password'}
-                  className="auth-input auth-input-with-icon"
+                  className={`auth-input auth-input-with-icon ${fieldErrors.password ? 'auth-input-error' : ''}`}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError('password');
+                  }}
                   placeholder="Enter your password"
-                  required
                   autoComplete="current-password"
+                  aria-invalid={Boolean(fieldErrors.password)}
                 />
                 <button
                   type="button"
@@ -167,6 +320,11 @@ export const LoginPage: React.FC = () => {
                   </span>
                 </button>
               </div>
+              {fieldErrors.password && (
+                <span className="auth-field-error" role="alert">
+                  {fieldErrors.password}
+                </span>
+              )}
             </div>
 
             <button type="submit" className="auth-submit-btn" disabled={loading}>
@@ -177,18 +335,31 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
         ) : (
-          <form onSubmit={handleRegister} className="auth-form">
+          <form onSubmit={handleSignUp} className="auth-form" noValidate>
             <div className="auth-field">
-              <label htmlFor="reg-name">Your Full Name (Optional)</label>
+              <label htmlFor="reg-name">Full Name (Optional)</label>
               <input
                 id="reg-name"
                 type="text"
-                className="auth-input"
+                className={`auth-input ${fieldErrors.name ? 'auth-input-error' : ''}`}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
+                onBlur={() => {
+                  const err = validateFullName(name);
+                  if (err) setFieldErrors((prev) => ({ ...prev, name: err }));
+                }}
                 placeholder="Alex Morgan"
                 autoComplete="name"
+                aria-invalid={Boolean(fieldErrors.name)}
               />
+              {fieldErrors.name && (
+                <span className="auth-field-error" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
 
             <div className="auth-field">
@@ -196,28 +367,88 @@ export const LoginPage: React.FC = () => {
               <input
                 id="reg-email"
                 type="email"
-                className="auth-input"
+                className={`auth-input ${fieldErrors.email ? 'auth-input-error' : ''}`}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                  if (duplicateEmailConflict) setDuplicateEmailConflict(false);
+                }}
+                onBlur={() => {
+                  if (email) {
+                    const err = validateEmailAddress(email);
+                    if (err) setFieldErrors((prev) => ({ ...prev, email: err }));
+                  }
+                }}
                 placeholder="alex@university.edu"
-                required
                 autoComplete="email"
+                aria-invalid={Boolean(fieldErrors.email)}
               />
+              {fieldErrors.email && (
+                <span className="auth-field-error" role="alert">
+                  <span>
+                    {fieldErrors.email}
+                    {duplicateEmailConflict && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          onClick={() => switchTab('signin')}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            color: 'var(--color-primary, #167D78)',
+                            fontWeight: 700,
+                            textDecoration: 'underline',
+                            cursor: 'pointer',
+                            font: 'inherit'
+                          }}
+                        >
+                          Sign in
+                        </button>
+                        {' or '}
+                        <Link
+                          to="/forgot-password"
+                          style={{
+                            color: 'var(--color-primary, #167D78)',
+                            fontWeight: 700,
+                            textDecoration: 'underline'
+                          }}
+                        >
+                          reset your password?
+                        </Link>
+                      </>
+                    )}
+                  </span>
+                </span>
+              )}
             </div>
 
             <div className="auth-field">
-              <label htmlFor="reg-password">Create Password (Minimum 8 characters)</label>
+              <label htmlFor="reg-password">Create Password</label>
               <div className="auth-input-wrapper">
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
-                  className="auth-input auth-input-with-icon"
+                  className={`auth-input auth-input-with-icon ${fieldErrors.password ? 'auth-input-error' : ''}`}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 8 characters"
-                  required
-                  minLength={8}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError('password');
+                    if (confirmPassword && e.target.value === confirmPassword) {
+                      clearFieldError('confirmPassword');
+                    }
+                  }}
+                  onBlur={() => {
+                    if (password) {
+                      const err = validatePasswordStrength(password);
+                      if (err) setFieldErrors((prev) => ({ ...prev, password: err }));
+                    }
+                  }}
+                  placeholder="At least 8 characters (letters & numbers)"
                   autoComplete="new-password"
+                  aria-invalid={Boolean(fieldErrors.password)}
                 />
                 <button
                   type="button"
@@ -230,13 +461,66 @@ export const LoginPage: React.FC = () => {
                   </span>
                 </button>
               </div>
+              {fieldErrors.password ? (
+                <span className="auth-field-error" role="alert">
+                  {fieldErrors.password}
+                </span>
+              ) : (
+                <span className="auth-field-hint">
+                  Minimum 8 characters with at least one letter and one number.
+                </span>
+              )}
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="reg-confirm-password">Confirm Password</label>
+              <div className="auth-input-wrapper">
+                <input
+                  id="reg-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className={`auth-input auth-input-with-icon ${fieldErrors.confirmPassword ? 'auth-input-error' : ''}`}
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (e.target.value === password) {
+                      clearFieldError('confirmPassword');
+                    }
+                  }}
+                  onBlur={() => {
+                    if (confirmPassword && confirmPassword !== password) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        confirmPassword: 'Passwords do not match. Please re-enter the same password.'
+                      }));
+                    }
+                  }}
+                  placeholder="Re-enter your password"
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                    {showConfirmPassword ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+              </div>
+              {fieldErrors.confirmPassword && (
+                <span className="auth-field-error" role="alert">
+                  {fieldErrors.confirmPassword}
+                </span>
+              )}
             </div>
 
             <button type="submit" className="auth-submit-btn" disabled={loading}>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
                 person_add
               </span>
-              <span>{loading ? 'Creating Account...' : 'Register as Learner'}</span>
+              <span>{loading ? 'Creating Account...' : 'Create Learner Account'}</span>
             </button>
           </form>
         )}
@@ -269,7 +553,7 @@ export const LoginPage: React.FC = () => {
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
             />
           </svg>
-          <span>{activeTab === 'signin' ? 'Sign In with Google' : 'Register with Google'}</span>
+          <span>{activeTab === 'signin' ? 'Sign In with Google' : 'Sign Up with Google'}</span>
         </button>
 
         {/* Option 3: Clearly Distinguishable Administrator Sign-In Banner */}

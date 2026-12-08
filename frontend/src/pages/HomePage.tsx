@@ -116,89 +116,105 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. Core Capabilities Section */}
-      <section className="home-section" aria-labelledby="capabilities-title">
-        <div className="home-section__header">
-          <span className="home-section__tag">Core Capabilities</span>
-          <h2 id="capabilities-title" className="home-section__title">
-            Designed for Deep Anatomical Clarity
-          </h2>
-          <p className="home-section__desc">
-            High-fidelity 3D modeling combined with calibrated clinical pharmacology.
-          </p>
-        </div>
+      <section className="home-capabilities-bg" aria-labelledby="capabilities-title">
+        <div className="home-section">
+          <div className="home-section__header">
+            <span className="home-section__tag">Core Capabilities</span>
+            <h2 id="capabilities-title" className="home-section__title">
+              Built for Clear Visual Learning
+            </h2>
+            <p className="home-section__desc">
+              Interactive 3D anatomy paired with simple, accurate medicine explanations.
+            </p>
+          </div>
 
-        <div className="home-grid-3">
-          {/* Card 1: 3D Visualization */}
-          <article className="home-capability-card">
-            <div>
-              <div className="home-capability-card__icon" style={{ color: 'var(--color-primary-container, #00e5ff)' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '30px' }}>
-                  view_in_ar
-                </span>
+          <div className="home-grid-3">
+            {/* Card 1: 3D Visualization */}
+            <article className="home-capability-card">
+              <div>
+                <div className="home-capability-card__icon" style={{ color: 'var(--color-primary, #167D78)' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '32px' }}>
+                    view_in_ar
+                  </span>
+                </div>
+                <h3 className="home-card-title">
+                  Interactive 3D Visualisation
+                </h3>
+                <p className="home-card-text">
+                  Rotate, zoom, and explore the 3D human body. Follow how a medicine moves
+                  step by step from ingestion to target organs.
+                </p>
               </div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.75rem' }}>
-                Interactive 3D Visualisation
-              </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Freely rotate, zoom, and cross-section anatomical systems. Track molecular
-                disintegration step-by-step from esophageal transit to systemic capillary diffusion.
-              </p>
-            </div>
-            <Link to="/explore" className="home-capability-card__action" style={{ color: 'var(--color-primary-container, #00e5ff)' }}>
-              <span>Explore 3D Nodes</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-                arrow_forward
-              </span>
-            </Link>
-          </article>
+              <Link to="/explore" className="home-capability-card__action" style={{ color: 'var(--color-primary, #167D78)' }}>
+                <span>Explore 3D Pathway</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                  arrow_forward
+                </span>
+              </Link>
+            </article>
 
-          {/* Card 2: Curated Pharmacokinetics */}
-          <article className="home-capability-card">
-            <div>
-              <div className="home-capability-card__icon" style={{ color: 'var(--color-secondary, #4edea3)' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '30px' }}>
-                  biotech
-                </span>
+            {/* Card 2: Curated Pharmacokinetics */}
+            <article className="home-capability-card">
+              <div>
+                <div
+                  className="home-capability-card__icon"
+                  style={{
+                    color: 'var(--color-secondary, #4A7C59)',
+                    background: 'rgba(74, 124, 89, 0.12)',
+                    borderColor: 'rgba(74, 124, 89, 0.22)'
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '32px' }}>
+                    biotech
+                  </span>
+                </div>
+                <h3 className="home-card-title">
+                  Clear Drug Guides (ADME)
+                </h3>
+                <p className="home-card-text">
+                  Learn Absorption, Distribution, Metabolism, and Excretion with easy-to-read
+                  organ notes, pH values, and key takeaways.
+                </p>
               </div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.75rem' }}>
-                Curated Pharmacokinetics
-              </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Deconstruct complex ADME principles (Absorption, Distribution, Metabolism, Excretion)
-                into digestible telemetry metrics with zero clinical jargon overload.
-              </p>
-            </div>
-            <Link to="/learn" className="home-capability-card__action" style={{ color: 'var(--color-secondary, #4edea3)' }}>
-              <span>Read Bioavailability Docs</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-                arrow_forward
-              </span>
-            </Link>
-          </article>
+              <Link to="/learn" className="home-capability-card__action" style={{ color: 'var(--color-secondary, #4A7C59)' }}>
+                <span>Start Learning</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                  arrow_forward
+                </span>
+              </Link>
+            </article>
 
-          {/* Card 3: Interactive Assessment */}
-          <article className="home-capability-card">
-            <div>
-              <div className="home-capability-card__icon" style={{ color: 'var(--color-tertiary-container, #ffc589)' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '30px' }}>
-                  quiz
-                </span>
+            {/* Card 3: Interactive Assessment */}
+            <article className="home-capability-card">
+              <div>
+                <div
+                  className="home-capability-card__icon"
+                  style={{
+                    color: '#B45309',
+                    background: '#FEF3C7',
+                    borderColor: 'rgba(180, 83, 9, 0.22)'
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '32px' }}>
+                    quiz
+                  </span>
+                </div>
+                <h3 className="home-card-title">
+                  Interactive Assessment
+                </h3>
+                <p className="home-card-text">
+                  Test your understanding with quick multiple-choice quizzes, instant answer
+                  explanations, and personal progress tracking.
+                </p>
               </div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.75rem' }}>
-                Interactive Assessment
-              </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Validate comprehension through checkpoint scenario quizzes, first-pass
-                metabolism inquiries, and timing-dependent therapeutic index challenges.
-              </p>
-            </div>
-            <Link to="/quiz" className="home-capability-card__action" style={{ color: 'var(--color-tertiary-container, #ffc589)' }}>
-              <span>Take Test Module</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-                arrow_forward
-              </span>
-            </Link>
-          </article>
+              <Link to="/quiz" className="home-capability-card__action" style={{ color: '#B45309' }}>
+                <span>Take Test Module</span>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                  arrow_forward
+                </span>
+              </Link>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -211,47 +227,47 @@ export const HomePage: React.FC = () => {
               How It Works
             </h2>
             <p className="home-section__desc">
-              Three intuitive steps to master medicine dynamics inside the human body.
+              Three simple steps to understand how medicines work inside the body.
             </p>
           </div>
 
           <div className="home-grid-3">
             <article className="home-step-card">
-              <span className="home-step-card__num" style={{ color: 'rgba(0, 229, 255, 0.4)' }}>
+              <span className="home-step-card__num" style={{ color: 'var(--color-primary, #167D78)' }}>
                 01
               </span>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.5rem' }}>
+              <h3 className="home-card-title">
                 Explore
               </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Navigate the interactive anatomical viewport. Inspect key organ milestones from
-                ingestion to filtration with micro-level detail cards.
+              <p className="home-card-text">
+                Pick a medicine and view its 3D journey through the body. Click any organ
+                station to see its role and transit time.
               </p>
             </article>
 
             <article className="home-step-card">
-              <span className="home-step-card__num" style={{ color: 'rgba(78, 222, 163, 0.4)' }}>
+              <span className="home-step-card__num" style={{ color: 'var(--color-secondary, #4A7C59)' }}>
                 02
               </span>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.5rem' }}>
+              <h3 className="home-card-title">
                 Learn
               </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Toggle between metabolic conditions like 'Before Food' and 'After Food' to discover
-                gastric delay effects and absorption curves.
+              <p className="home-card-text">
+                Switch between Before Food and After Food modes to see how meals affect
+                stomach emptying and drug absorption.
               </p>
             </article>
 
             <article className="home-step-card">
-              <span className="home-step-card__num" style={{ color: 'rgba(255, 197, 137, 0.4)' }}>
+              <span className="home-step-card__num" style={{ color: '#B45309' }}>
                 03
               </span>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.5rem' }}>
+              <h3 className="home-card-title">
                 Test
               </h3>
-              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                Complete quick 5-minute diagnostic checks. Track your score, review misconceptions,
-                and solidify your medical pharmacology knowledge.
+              <p className="home-card-text">
+                Complete quick 5-minute quizzes, check your score right away, and review
+                explanations for every question.
               </p>
             </article>
           </div>
@@ -260,19 +276,18 @@ export const HomePage: React.FC = () => {
           <div className="home-disclaimer-card" role="note" aria-label="Educational Notice">
             <span
               className="material-symbols-outlined"
-              style={{ fontSize: '26px', color: 'var(--color-primary-container, #00e5ff)', flexShrink: 0, marginTop: '2px' }}
+              style={{ fontSize: '28px', color: 'var(--color-primary, #167D78)', flexShrink: 0, marginTop: '2px' }}
             >
               info
             </span>
             <div>
-              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: '0 0 0.25rem' }}>
+              <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)', margin: '0 0 0.35rem' }}>
                 Educational &amp; Academic Simulation Notice
               </h4>
-              <p style={{ fontSize: '0.825rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                DrugTrek is an interactive didactic aid intended solely for
-                educational, academic, and pharmacological training purposes. It does not
-                constitute formal medical diagnosis or personal clinical advice. Always follow
-                healthcare provider guidelines when administering medications.
+              <p style={{ fontSize: '0.925rem', lineHeight: 1.65, color: 'var(--color-on-surface-variant, #475569)', margin: 0 }}>
+                DrugTrek is an interactive learning tool built for educational and academic
+                purposes. It does not provide medical diagnosis or personal clinical advice.
+                Always consult a qualified healthcare professional before taking any medication.
               </p>
             </div>
           </div>

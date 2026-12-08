@@ -16,6 +16,7 @@ import { quizRouter } from './modules/quiz/index.js';
 import { progressRouter } from './modules/progress/index.js';
 import { usersRouter } from './modules/users/index.js';
 import { adminRouter } from './modules/admin/index.js';
+import { reportsRouter } from './modules/reports/index.js';
 
 export function createApp(): Express {
   const app: Express = express();
@@ -78,6 +79,7 @@ export function createApp(): Express {
   apiV1Router.use('/quizzes', quizRouter);
   apiV1Router.use('/progress', progressRouter);
   apiV1Router.use('/users', usersRouter);
+  apiV1Router.use('/reports', reportsRouter);
   apiV1Router.use('/admin', adminRouter);
 
   app.use(config.apiPrefix, apiV1Router);

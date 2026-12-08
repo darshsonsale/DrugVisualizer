@@ -182,10 +182,10 @@ export class NumberSchema implements Schema<number> {
 
     const num = typeof input === 'string' && input.trim() !== '' ? Number(input) : input;
 
-    if (typeof num !== 'number' || Number.isNaN(num)) {
+    if (typeof num !== 'number' || !Number.isFinite(num)) {
       return {
         success: false,
-        issues: [{ field: path, message: `${path} must be a valid number`, code: 'INVALID_TYPE', received: input }]
+        issues: [{ field: path, message: `${path} must be a valid finite number`, code: 'INVALID_TYPE', received: input }]
       };
     }
 

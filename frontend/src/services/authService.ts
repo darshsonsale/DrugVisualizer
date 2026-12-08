@@ -50,9 +50,49 @@ export class AuthService {
 
   /**
    * Registers a new regular user with username, email, and password.
+   * Returns created user profile without starting an authenticated session.
    */
-  public static async registerWithPassword(email: string, password: string, name?: string): Promise<AuthSessionResponse> {
-    return apiClient.post<AuthSessionResponse>('/auth/register', { email, password, name });
+  public static async registerWithPassword(
+    email: string,
+    password: string,
+    name?: string
+  ): Promise<{ message: string; user: UserProfile }> {
+    return apiClient.post<{ message: string; user: UserProfile }>('/auth/register', { email, password, name });
+  }
+
+  /**
+   * Requests a 6-digit password reset OTP email for a registered email address.
+   */
+  public static async requestPasswordReset(
+    email: string,
+    portal?: 'learner' | 'admin'
+  ): Promise<{ message: string; email?: string; devPreviewUrl?: string }> {
+    return apiClient.post<{ message: string; email?: string; devPreviewUrl?: string }>('/auth/forgot-password', { email, portal });
+  }
+
+  /**
+   * Verifies a 6-digit password reset OTP and returns a short-lived resetToken.
+   */
+  public static async verifyPasswordResetOtp(
+    email: string,
+    otp: string
+  ): Promise<{ message: string; resetToken: string }> {
+    return apiClient.post<{ message: string; resetToken: string }>('/auth/verify-otp', { email, otp });
+  }
+
+  /**
+   * Completes password reset using a single-use token.
+   */
+  public static async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{ message: string; role: string }> {
+    return apiClient.post<{ message: string; role: string }>('/auth/reset-password', {
+      token,
+      newPassword,
+      confirmPassword
+    });
   }
 
   /**

@@ -3,10 +3,12 @@ import { NavLink, Link } from 'react-router-dom';
 import { MAIN_NAV_ITEMS } from '../../types/navigation';
 import { MobileNav } from './MobileNav';
 import { useAuth } from '../../context/AuthContext';
+import { useSelectedDrug } from '../../context/SelectedDrugContext';
 
 export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [avatarImgFailed, setAvatarImgFailed] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -18,6 +20,25 @@ export const Navbar: React.FC = () => {
     logout,
     clearError
   } = useAuth();
+  const { selectedDrugId } = useSelectedDrug();
+
+  const resolveNavTarget = (path: string) => {
+    if (path === '/learn' || path === '/quiz' || path === '/progress') {
+      return `${path}?drug=${encodeURIComponent(selectedDrugId)}`;
+    }
+    return path;
+  };
+
+  useEffect(() => {
+    setAvatarImgFailed(false);
+  }, [user?.avatar_url]);
+
+  const displayName = (user?.name || user?.email || '').trim();
+  const userInitial = displayName ? displayName.charAt(0).toUpperCase() : '';
+  const hasRealAvatarUrl =
+    Boolean(user?.avatar_url) &&
+    !user?.avatar_url?.includes('example.com') &&
+    !avatarImgFailed;
 
   // Close profile dropdown when clicking outside
   useEffect(() => {
@@ -77,7 +98,7 @@ export const Navbar: React.FC = () => {
           {MAIN_NAV_ITEMS.map((item) => (
             <NavLink
               key={item.path}
-              to={item.path}
+              to={resolveNavTarget(item.path)}
               end={item.path === '/'}
               className={({ isActive }) =>
                 `nav-item-link ${isActive ? 'active' : ''}`
@@ -161,11 +182,20 @@ export const Navbar: React.FC = () => {
             onClick={() => setIsProfileMenuOpen((prev) => !prev)}
             aria-label="User Profile"
           >
-            {user?.avatar_url ? (
-              <img src={user.avatar_url} alt={user.name || 'User'} className="avatar-img" />
+            {hasRealAvatarUrl ? (
+              <img
+                src={user!.avatar_url!}
+                alt={user?.name || 'User'}
+                className="avatar-img"
+                onError={() => setAvatarImgFailed(true)}
+              />
+            ) : isAuthenticated && userInitial ? (
+              <span className="avatar-initial" aria-hidden="true">
+                {userInitial}
+              </span>
             ) : (
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-                {user?.role === 'admin' ? 'admin_panel_settings' : isAuthenticated ? 'account_circle' : 'person'}
+                person
               </span>
             )}
           </button>
@@ -276,7 +306,7 @@ export const Navbar: React.FC = () => {
                   </Link>
 
                   <Link
-                    to="/login"
+                    to="/signup"
                     onClick={() => setIsProfileMenuOpen(false)}
                     style={{
                       display: 'flex',
@@ -295,7 +325,7 @@ export const Navbar: React.FC = () => {
                     <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-primary, #167D78)' }}>
                       person_add
                     </span>
-                    <span>2. Register New Account</span>
+                    <span>2. Sign Up (New User)</span>
                   </Link>
 
                   <div style={{ height: '1px', background: 'var(--border-subtle, #E2ECE5)', margin: '4px 0' }} />

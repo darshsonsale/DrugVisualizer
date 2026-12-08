@@ -4,7 +4,7 @@ import { requireAdmin } from '../../middleware/authorization.js';
 import { adminController } from './controllers/admin.controller.js';
 import type { ApiResponse } from '../../common/types/index.js';
 import { adminRateLimiter, validateBody, validateParams } from '../../middleware/index.js';
-import { updateRoleBodySchema, userParamSchema } from '../../validation/index.js';
+import { updateRoleBodySchema, userParamSchema, drugParamSchema } from '../../validation/index.js';
 
 export const adminRouter: Router = Router();
 
@@ -47,8 +47,12 @@ adminRouter.get('/metrics', requireAuth, requireAdmin, (req, res, next) =>
 );
 
 // Cross-user administrative inspection
-adminRouter.get('/users/:userId/progress', requireAuth, requireAdmin, (req, res, next) =>
-  adminController.getUserProgress(req, res, next)
+adminRouter.get(
+  '/users/:userId/progress',
+  requireAuth,
+  requireAdmin,
+  validateParams(userParamSchema),
+  (req, res, next) => adminController.getUserProgress(req, res, next)
 );
 
 // ----------------------------------------------------------------------------
@@ -75,13 +79,21 @@ adminRouter.get('/content/summary', requireAuth, requireAdmin, (req, res, next) 
 );
 
 // 2. Medicine-specific pathway nodes and content
-adminRouter.get('/content/drugs/:drugId/nodes', requireAuth, requireAdmin, (req, res, next) =>
-  adminContentController.getDrugNodesContent(req, res, next)
+adminRouter.get(
+  '/content/drugs/:drugId/nodes',
+  requireAuth,
+  requireAdmin,
+  validateParams(drugParamSchema),
+  (req, res, next) => adminContentController.getDrugNodesContent(req, res, next)
 );
 
 // 2b. Medicine-specific pathway transition edges
-adminRouter.get('/content/drugs/:drugId/edges', requireAuth, requireAdmin, (req, res, next) =>
-  adminContentController.getDrugEdges(req, res, next)
+adminRouter.get(
+  '/content/drugs/:drugId/edges',
+  requireAuth,
+  requireAdmin,
+  validateParams(drugParamSchema),
+  (req, res, next) => adminContentController.getDrugEdges(req, res, next)
 );
 
 // 3. Update node content
@@ -118,8 +130,12 @@ adminRouter.put(
 );
 
 // 6. Medicine-specific quiz details
-adminRouter.get('/content/drugs/:drugId/quiz', requireAuth, requireAdmin, (req, res, next) =>
-  adminContentController.getDrugQuiz(req, res, next)
+adminRouter.get(
+  '/content/drugs/:drugId/quiz',
+  requireAuth,
+  requireAdmin,
+  validateParams(drugParamSchema),
+  (req, res, next) => adminContentController.getDrugQuiz(req, res, next)
 );
 
 // 7. Update quiz settings

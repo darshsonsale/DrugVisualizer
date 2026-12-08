@@ -30,7 +30,9 @@ export class QuizController {
   public async getQuizForDrug(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { drugId } = req.params;
-      const quiz = await quizService.getQuizForDrug(drugId);
+      const setParam = typeof req.query.set === 'string' ? parseInt(req.query.set, 10) : 1;
+      const setNumber = !isNaN(setParam) && setParam >= 1 && setParam <= 3 ? setParam : 1;
+      const quiz = await quizService.getQuizForDrug(drugId, setNumber);
       const response: ApiResponse<QuizResponseDto> = {
         success: true,
         data: quiz,

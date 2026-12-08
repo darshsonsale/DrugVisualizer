@@ -219,7 +219,7 @@ button {
 
 .brand-title {
   font-family: var(--font-headline);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--color-on-surface);
@@ -228,9 +228,9 @@ button {
 .nav-links-desktop {
   display: none;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   background-color: var(--color-surface-container-high);
-  padding: 4px;
+  padding: 5px 7px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
 }
@@ -242,12 +242,13 @@ button {
 }
 
 .nav-item-link {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--color-on-surface-variant);
-  padding: 7px 16px;
+  padding: 8px 18px;
   border-radius: var(--radius-full);
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
@@ -295,13 +296,14 @@ button {
 
 .sign-in-btn {
   display: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--color-primary);
   background-color: var(--color-primary-light);
   border: 1px solid rgba(22, 125, 120, 0.2);
-  padding: 7px 16px;
+  padding: 8px 18px;
   border-radius: var(--radius-full);
+  white-space: nowrap;
   transition: all 0.2s ease;
   cursor: pointer;
   align-items: center;
@@ -331,8 +333,8 @@ button {
 }
 
 .avatar-badge {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-full);
   background-color: var(--color-primary);
   color: #ffffff;
@@ -348,7 +350,18 @@ button {
 }
 
 .avatar-badge.authenticated {
+  background: linear-gradient(135deg, #167D78 0%, #0f5f5b 100%);
   box-shadow: 0 0 0 2px rgba(22, 125, 120, 0.35);
+}
+
+.avatar-initial {
+  font-family: var(--font-headline);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  letter-spacing: 0;
+  user-select: none;
 }
 
 .avatar-img {
@@ -544,6 +557,11 @@ button {
   min-height: calc(100vh - 76px);
   display: flex;
   flex-direction: column;
+}
+
+.app-main.auth-main {
+  padding-top: 0;
+  min-height: 100vh;
 }
 
 .app-footer {

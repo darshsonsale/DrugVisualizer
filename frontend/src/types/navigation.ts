@@ -11,6 +11,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   { label: 'Explore', path: '/explore' },
   { label: 'Learn', path: '/learn' },
   { label: 'Quiz', path: '/quiz' },
+  { label: 'Report', path: '/report' },
   { label: 'Progress', path: '/progress' },
 ];
 

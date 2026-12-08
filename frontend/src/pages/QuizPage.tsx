@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSelectedDrug, normalizeDrugId } from '../context/SelectedDrugContext';
 import { saveLatestQuizResult, getQuestionMetadata } from '../services/quizProgressService';
 import { QuizService } from '../services/quizService';
+import { ReportsService, QuizReport } from '../services/reportsService';
 import {
   getQuizSetsForDrug,
   evaluateQuizSetAttempt,
@@ -10,8 +12,6 @@ import {
   QuestionBankItem,
 } from '../data/quizQuestionBank';
 import { QuizAttemptSubmission, QuizAttemptResult, QuizResponse } from '../api/types';
-import { CircularGauge } from '../components/ui/CircularGauge';
-import { Button } from '../components/ui/Button';
 import '../styles/quiz.css';
 
 interface MedicationMeta {
@@ -33,11 +33,21 @@ export const QuizPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
+  const { selectedDrugId, setSelectedDrugId } = useSelectedDrug();
 
-  // 1. Resolve selected medication from query params
-  const rawDrugParam = (searchParams.get('drug') || 'ibuprofen').toLowerCase().trim();
+  // 1. Resolve selected medication from query params or global SelectedDrugContext
+  const urlDrug = normalizeDrugId(searchParams.get('drug'));
+  const resolvedDrugId = urlDrug || selectedDrugId;
   const selectedMed =
-    MEDICATIONS.find((m) => m.key === rawDrugParam || m.id === rawDrugParam) || MEDICATIONS[0];
+    MEDICATIONS.find((m) => m.id === resolvedDrugId) || MEDICATIONS[0];
+
+  useEffect(() => {
+    if (urlDrug && urlDrug !== selectedDrugId) {
+      setSelectedDrugId(urlDrug);
+    } else if (!searchParams.get('drug')) {
+      setSearchParams({ drug: selectedMed.id, set: searchParams.get('set') || '1' }, { replace: true });
+    }
+  }, [urlDrug, selectedDrugId, setSelectedDrugId, searchParams, setSearchParams, selectedMed.id]);
 
   // 2. Resolve available quiz sets for this medicine (Set 1, Set 2, Set 3, etc.)
   const availableSets: DrugQuizSet[] = useMemo(() => {
@@ -72,7 +82,7 @@ export const QuizPage: React.FC = () => {
     setLoadingQuiz(true);
     setQuizError(null);
 
-    QuizService.getQuizForDrug(selectedMed.id)
+    QuizService.getQuizForDrug(selectedMed.id, {}, currentSetIndex + 1)
       .then((res) => {
         if (!isCancelled) {
           setBackendQuiz(res.data);
@@ -90,13 +100,13 @@ export const QuizPage: React.FC = () => {
     return () => {
       isCancelled = true;
     };
-  }, [selectedMed.id]);
+  }, [selectedMed.id, currentSetIndex]);
 
-  // Active quiz set & questions (uses real backend questions for Set 1 / diagnostic assessment)
+  // Active quiz set & questions (uses confidential backend questions without exposing answers)
   const activeQuizSet: DrugQuizSet = availableSets[currentSetIndex] || availableSets[0];
 
   const questions: QuestionBankItem[] = useMemo(() => {
-    if (currentSetIndex === 0 && backendQuiz && Array.isArray(backendQuiz.questions) && backendQuiz.questions.length > 0) {
+    if (backendQuiz && Array.isArray(backendQuiz.questions) && backendQuiz.questions.length > 0) {
       return backendQuiz.questions.map((bq, idx) => {
         const meta = getQuestionMetadata(bq.id, bq.question_text);
         return {
@@ -107,8 +117,8 @@ export const QuizPage: React.FC = () => {
           stage: meta.stage,
           topic: meta.topic,
           correct_option_id: '',
-          correct_answer_text: meta.correctAnswer,
-          explanation: meta.explanation,
+          correct_answer_text: '',
+          explanation: '',
           options: bq.options.map((opt) => ({
             id: opt.id,
             question_id: bq.id,
@@ -117,8 +127,13 @@ export const QuizPage: React.FC = () => {
         };
       });
     }
-    return activeQuizSet.questions;
-  }, [currentSetIndex, backendQuiz, activeQuizSet]);
+    return activeQuizSet.questions.map((q) => ({
+      ...q,
+      correct_option_id: '',
+      correct_answer_text: '',
+      explanation: '',
+    }));
+  }, [backendQuiz, activeQuizSet]);
 
   // 3. Quiz workstation interactive state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
@@ -175,7 +190,8 @@ export const QuizPage: React.FC = () => {
 
   // Handlers for switching medication & question sets
   const handleSelectMedication = (med: MedicationMeta) => {
-    if (med.key === selectedMed.key) return;
+    if (med.id === selectedMed.id) return;
+    setSelectedDrugId(med.id);
     setCurrentSetIndex(0);
     setCurrentQuestionIndex(0);
     setSelectedAnswers({});
@@ -183,7 +199,7 @@ export const QuizPage: React.FC = () => {
     setSubmitted(false);
     setSubmissionResult(null);
     setSecondsRemaining(14 * 60 + 28);
-    setSearchParams({ drug: med.key, set: '1' });
+    setSearchParams({ drug: med.id, set: '1' });
   };
 
   const handleSelectSet = (index: number) => {
@@ -195,7 +211,7 @@ export const QuizPage: React.FC = () => {
     setSubmitted(false);
     setSubmissionResult(null);
     setSecondsRemaining(14 * 60 + 28);
-    setSearchParams({ drug: selectedMed.key, set: String(safeIndex + 1) });
+    setSearchParams({ drug: selectedMed.id, set: String(safeIndex + 1) });
   };
 
   const handleCycleQuestionSet = () => {
@@ -236,52 +252,120 @@ export const QuizPage: React.FC = () => {
     }
   };
 
-  const resetQuiz = () => {
-    setSelectedAnswers({});
-    setFlaggedQuestions(new Set());
-    setSubmitted(false);
-    setSubmissionResult(null);
-    setCurrentQuestionIndex(0);
-    setSecondsRemaining(14 * 60 + 28);
-  };
-
   const handleSubmitQuiz = async () => {
     if (submitting) return;
     setSubmitting(true);
     setSubmissionError(null);
     try {
-      const submission: QuizAttemptSubmission = {
-        answers: Object.entries(selectedAnswers).map(([question_id, selected_option_id]) => ({
-          question_id,
-          selected_option_id,
-        })),
-      };
+      const setNumber = currentSetIndex + 1;
+      const answersPayload = Object.entries(selectedAnswers).map(([question_id, selected_option_id]) => ({
+        question_id,
+        selected_option_id,
+      }));
+      const submission: QuizAttemptSubmission = { answers: answersPayload };
 
+      if (user) {
+        // Persist authoritative graded report to PostgreSQL for this authenticated user
+        const report = await ReportsService.createReport({
+          drug_id: selectedMed.id,
+          set_number: setNumber,
+          answers: answersPayload,
+        });
+
+        const evaluated: QuizAttemptResult = {
+          id: report.id,
+          quiz_id: report.quiz_id,
+          user_id: report.user_id,
+          score: report.score,
+          total_questions: report.total_questions,
+          correct_answers: report.correct_answers,
+          passed: report.passed,
+          completed_at: report.completed_at,
+          details: report.questions.map((q) => ({
+            question_id: q.question_id,
+            correct: q.is_correct,
+            explanation: q.explanation,
+          })),
+        };
+
+        saveLatestQuizResult({
+          questions,
+          selectedMed: {
+            id: selectedMed.id,
+            key: selectedMed.key,
+            name: `${selectedMed.name} (Set ${setNumber})`,
+          },
+          user,
+          submissionResult: evaluated,
+          selectedAnswers,
+        });
+
+        navigate(`/report?reportId=${encodeURIComponent(report.id)}`);
+        return;
+      }
+
+      // Anonymous session fallback: evaluate without persisting to another user's DB history
       let evaluated: QuizAttemptResult;
-
-      // If official backend quiz is active, submit to PostgreSQL for authoritative server-side grading
-      if (currentSetIndex === 0 && backendQuiz?.id) {
+      if (setNumber === 1 && backendQuiz?.id) {
         const res = await QuizService.submitQuizAttempt(backendQuiz.id, submission);
         evaluated = res.data;
       } else {
-        // Fallback or alternative set evaluation
         evaluated = evaluateQuizSetAttempt(activeQuizSet, submission);
       }
+
+      const detailsMap = new Map((evaluated.details || []).map((d) => [d.question_id, d]));
+      const transientReport: QuizReport = {
+        id: evaluated.id || `transient-${Date.now()}`,
+        user_id: 'anonymous',
+        drug_id: selectedMed.id,
+        drug_name: selectedMed.name,
+        quiz_id: evaluated.quiz_id,
+        set_number: setNumber,
+        set_label: `Set ${setNumber}`,
+        score: evaluated.score,
+        correct_answers: evaluated.correct_answers ?? Math.round((evaluated.score / 100) * evaluated.total_questions),
+        total_questions: evaluated.total_questions,
+        pass_percentage: 70,
+        passed: evaluated.passed,
+        status_label: evaluated.passed ? 'Passed' : 'Review Recommended',
+        completed_at: evaluated.completed_at || new Date().toISOString(),
+        questions: questions.map((q, idx) => {
+          const detail = detailsMap.get(q.id);
+          const selectedOptId = selectedAnswers[q.id] || '';
+          const selectedOpt = q.options.find((o) => o.id === selectedOptId);
+          const meta = getQuestionMetadata(q.id, q.question_text);
+          return {
+            id: `tq-${idx + 1}`,
+            question_id: q.id,
+            question_order: q.question_order || idx + 1,
+            stage: q.stage || meta.stage,
+            topic: q.topic || meta.topic,
+            question_text: q.question_text,
+            selected_option_id: selectedOptId,
+            selected_option_text: selectedOpt?.option_text || 'Not answered',
+            correct_option_id: '',
+            correct_option_text: meta.correctAnswer,
+            is_correct: detail?.correct ?? false,
+            explanation: detail?.explanation || meta.explanation,
+          };
+        }),
+      };
+
+      ReportsService.saveTransientReport(transientReport);
 
       saveLatestQuizResult({
         questions,
         selectedMed: {
           id: selectedMed.id,
           key: selectedMed.key,
-          name: `${selectedMed.name} (Set ${activeQuizSet.setNumber})`,
+          name: `${selectedMed.name} (Set ${setNumber})`,
         },
         user,
         submissionResult: evaluated,
         selectedAnswers,
       });
 
-      setSubmissionResult(evaluated);
-      setSubmitted(true);
+      navigate(`/report?reportId=${encodeURIComponent(transientReport.id)}`);
     } catch (err: unknown) {
       console.error('[QuizPage] Submission grading error:', err);
       const message = err instanceof Error ? err.message : 'Failed to submit quiz attempt. Please try again.';
@@ -296,257 +380,6 @@ export const QuizPage: React.FC = () => {
   const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
   const progressPercent = totalQuestions > 0 ? Math.round(((currentQuestionIndex + 1) / totalQuestions) * 100) : 0;
   const isCurrentFlagged = currentQ ? flaggedQuestions.has(currentQ.id) : false;
-
-  // =========================================================================
-  // RESULTS STATE VIEW (Post-submission with verified scientific feedback)
-  // =========================================================================
-  if (submitted && submissionResult) {
-    const detailsMap = new Map((submissionResult.details || []).map((d) => [d.question_id, d]));
-
-    return (
-      <div className="quiz-container">
-        {/* Medication Selector Tabs in Result View */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {MEDICATIONS.map((med) => {
-            const isSelected = med.key === selectedMed.key;
-            return (
-              <button
-                key={med.id}
-                type="button"
-                onClick={() => handleSelectMedication(med)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.5rem 1rem',
-                  borderRadius: '9999px',
-                  border: isSelected
-                    ? '1px solid var(--color-primary-container, #00e5ff)'
-                    : '1px solid var(--color-surface-container-highest, #2e353f)',
-                  background: isSelected
-                    ? 'rgba(0, 229, 255, 0.12)'
-                    : 'var(--color-surface-container-low, #131922)',
-                  color: isSelected ? 'var(--color-primary, #c3f5ff)' : 'var(--color-on-surface-variant, #bac9cc)',
-                  cursor: 'pointer',
-                  fontWeight: isSelected ? 700 : 500,
-                  fontSize: '0.825rem',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-                  {med.icon}
-                </span>
-                <span>{med.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Set Selector Bar in Result View */}
-        <div className="quiz-set-selector-bar" style={{ maxWidth: '840px', width: '100%', margin: '0 auto 1.5rem' }}>
-          <div className="quiz-set-pills-group">
-            <span className="quiz-set-label">
-              <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--color-primary)' }}>
-                layers
-              </span>
-              Question Set:
-            </span>
-            {availableSets.map((s, idx) => {
-              const isSelected = currentSetIndex === idx;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`quiz-set-pill ${isSelected ? 'quiz-set-pill--active' : ''}`}
-                  onClick={() => handleSelectSet(idx)}
-                >
-                  Set {s.setNumber}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            className="quiz-change-set-btn"
-            onClick={handleCycleQuestionSet}
-            title="Load the next set of 5 questions for this medication"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-              autorenew
-            </span>
-            <span>Change Question Set</span>
-          </button>
-        </div>
-
-        <div className="quiz-results-card" style={{ maxWidth: '840px', width: '100%', margin: '0 auto' }}>
-          <div
-            style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              background: submissionResult.passed ? 'rgba(78, 222, 163, 0.15)' : 'rgba(255, 180, 171, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: submissionResult.passed ? 'var(--color-secondary, #4edea3)' : 'var(--color-error, #ffb4ab)',
-            }}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '36px' }}>
-              {submissionResult.passed ? 'verified' : 'cancel'}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-primary-container, #00e5ff)' }}>
-              {selectedMed.name} • Set {activeQuizSet.setNumber} Assessment Completed
-            </span>
-            <h2 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: 0 }}>
-              {submissionResult.passed ? 'Proficiency Verified!' : 'Review Recommended'}
-            </h2>
-            <p style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-              {submissionResult.passed
-                ? `You have demonstrated clinical comprehension of ${selectedMed.name} (${activeQuizSet.title}) parameters.`
-                : `Review the detailed feedback below to strengthen your grasp of ${selectedMed.name} Set ${activeQuizSet.setNumber} questions.`}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', margin: '1rem 0' }}>
-            <CircularGauge
-              percentage={submissionResult.score}
-              size={110}
-              strokeWidth={6}
-              sublabel="Score"
-              color={submissionResult.passed ? 'var(--color-secondary, #4edea3)' : 'var(--color-tertiary-container, #ffc589)'}
-            />
-            <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <div style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                Result Status:{' '}
-                <strong style={{ color: submissionResult.passed ? 'var(--color-secondary, #4edea3)' : 'var(--color-error, #ffb4ab)' }}>
-                  {submissionResult.passed ? 'PASSED (Mastery High)' : 'NEEDS PRACTICE'}
-                </strong>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                Correct Answers: <strong style={{ color: 'var(--color-on-surface, #dce3f0)' }}>{submissionResult.correct_answers ?? Math.round((submissionResult.score / 100) * submissionResult.total_questions)} / {submissionResult.total_questions}</strong>
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                Passing Threshold: <strong>70%</strong>
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center', marginBottom: '1.5rem' }}>
-            <Button variant="outline" onClick={resetQuiz} icon="replay">
-              Retake Set {activeQuizSet.setNumber}
-            </Button>
-            <Button variant="secondary" onClick={handleCycleQuestionSet} icon="autorenew">
-              Try Next Question Set
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                navigate('/progress');
-              }}
-              icon="arrow_forward"
-            >
-              View Learning Progress
-            </Button>
-          </div>
-
-          {/* Post-Submission Question Review Section */}
-          <div style={{ width: '100%', textAlign: 'left', marginTop: '1rem', borderTop: '1px solid var(--color-surface-container-highest, #2e353f)', paddingTop: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', marginBottom: '1rem' }}>
-              Detailed Question Review & Scientific Feedback (Set {activeQuizSet.setNumber})
-            </h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {questions.map((q, qIndex) => {
-                const detail = detailsMap.get(q.id);
-                const isCorrect = detail?.correct ?? false;
-                const selectedOptId = selectedAnswers[q.id];
-                const selectedOpt = q.options.find((o) => o.id === selectedOptId);
-
-                return (
-                  <div
-                    key={q.id}
-                    style={{
-                      background: 'var(--color-surface-container-low, #131922)',
-                      border: isCorrect
-                        ? '1px solid rgba(78, 222, 163, 0.3)'
-                        : '1px solid rgba(255, 180, 171, 0.3)',
-                      borderRadius: '12px',
-                      padding: '1.25rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.75rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-primary-container, #00e5ff)' }}>
-                        Question {qIndex + 1} • {q.stage}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '0.2rem 0.6rem',
-                          borderRadius: '9999px',
-                          background: isCorrect ? 'rgba(78, 222, 163, 0.15)' : 'rgba(255, 180, 171, 0.15)',
-                          color: isCorrect ? 'var(--color-secondary, #4edea3)' : 'var(--color-error, #ffb4ab)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                        }}
-                      >
-                        <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
-                          {isCorrect ? 'check_circle' : 'cancel'}
-                        </span>
-                        {isCorrect ? 'Correct' : 'Incorrect'}
-                      </span>
-                    </div>
-
-                    <p style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-on-surface, #dce3f0)', margin: 0 }}>
-                      {q.question_text}
-                    </p>
-
-                    <div style={{ fontSize: '0.85rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                      Your Answer: <strong style={{ color: isCorrect ? 'var(--color-secondary, #4edea3)' : 'var(--color-error, #ffb4ab)' }}>{selectedOpt?.option_text || 'None selected'}</strong>
-                    </div>
-
-                    {!isCorrect && (
-                      <div style={{ fontSize: '0.85rem', color: 'var(--color-secondary, #4edea3)' }}>
-                        Correct Answer: <strong>{q.correct_answer_text}</strong>
-                      </div>
-                    )}
-
-                    {q.explanation && (
-                      <div
-                        style={{
-                          background: 'rgba(0, 229, 255, 0.05)',
-                          borderLeft: '3px solid var(--color-primary-container, #00e5ff)',
-                          padding: '0.75rem 1rem',
-                          borderRadius: '0 8px 8px 0',
-                          fontSize: '0.825rem',
-                          lineHeight: 1.5,
-                          color: 'var(--color-on-surface-variant, #bac9cc)',
-                        }}
-                      >
-                        <strong style={{ color: 'var(--color-primary, #c3f5ff)', display: 'block', marginBottom: '0.25rem' }}>
-                          Scientific Rationale:
-                        </strong>
-                        {q.explanation}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // =========================================================================
   // ACTIVE QUESTION WORKSTATION VIEW

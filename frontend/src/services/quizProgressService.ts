@@ -322,7 +322,7 @@ export function saveLatestQuizResult(params: SaveQuizParams): LatestQuizResult {
 
   const candidateName: string =
     user?.name ||
-    (user?.email ? user.email.split('@')[0] : 'Sarthak Tagalpallewar');
+    (user?.email ? user.email.split('@')[0] : 'Learner');
   const candidateEmail: string | undefined = user?.email || undefined;
   const candidateId: string | undefined = user?.id || undefined;
 
@@ -355,11 +355,25 @@ export function saveLatestQuizResult(params: SaveQuizParams): LatestQuizResult {
   return result;
 }
 
-export function getLatestQuizResult(): LatestQuizResult | null {
+export function getLatestQuizResult(user?: UserProfile | null): LatestQuizResult | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_LATEST_RESULT);
     if (!raw) return null;
-    return JSON.parse(raw) as LatestQuizResult;
+    const parsed = JSON.parse(raw) as LatestQuizResult;
+    if (user) {
+      const sameId = Boolean(parsed.userId && user.id && parsed.userId === user.id);
+      const sameEmail = Boolean(
+        !parsed.userId &&
+          parsed.userEmail &&
+          user.email &&
+          parsed.userEmail.toLowerCase().trim() === user.email.toLowerCase().trim()
+      );
+      return sameId || sameEmail ? parsed : null;
+    }
+    if (user === null && (parsed.userId || parsed.userEmail)) {
+      return null;
+    }
+    return parsed;
   } catch (err) {
     console.warn('[QuizProgressService] Failed to load result:', err);
     return null;
@@ -368,8 +382,8 @@ export function getLatestQuizResult(): LatestQuizResult | null {
 
 export function getDefaultQuizLogs(user: UserProfile | null): LatestQuizResult[] {
   const candidateName: string =
-    user?.name || (user?.email ? user.email.split('@')[0] : 'Sarthak Tagalpallewar');
-  const candidateEmail = user?.email || 'sarthaktagalpallewar4@gmail.com';
+    user?.name || (user?.email ? user.email.split('@')[0] : 'Learner');
+  const candidateEmail = user?.email || '';
 
   const log0IbuprofenZero: LatestQuizResult = {
     id: 'log-ibuprofen-00',
@@ -783,63 +797,30 @@ export function getQuizLogs(
     if (raw) {
       const parsed: LatestQuizResult[] = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Normalize each log to preserve the genuine candidate who took it
-        const normalized = parsed.map((item) => {
-          const emailLower = (item.userEmail || '').toLowerCase();
-          const nameLower = (item.userName || '').toLowerCase();
-          const isPawar = emailLower.includes('pawar') || nameLower.includes('pawar');
-
-          // If it was Regular Insulin (Set 3) or older Ibuprofen attempts taken by Sarthak Tagalpallewar:
-          const isTagalpallewar =
-            !isPawar ||
-            (item.drugName && item.drugName.includes('Insulin')) ||
-            item.submittedAt.includes('16:22') ||
-            item.submittedAt.includes('04:22') ||
-            item.submittedAt.includes('15:4');
-
-          const finalName = isTagalpallewar ? 'Sarthak Tagalpallewar' : (item.userName || 'Sarthak Pawar');
-          const finalEmail = isTagalpallewar ? 'sarthaktagalpallewar4@gmail.com' : (item.userEmail || 'sarthakpawar44@gmail.com');
-
-          return {
-            ...item,
-            userName: finalName,
-            userEmail: finalEmail,
-          };
-        });
-
-        // Persist cleaned normalized logs back so localStorage is healthy
-        try {
-          localStorage.setItem(STORAGE_KEY_QUIZ_LOGS, JSON.stringify(normalized));
-        } catch {}
-
-        // If filtering by current logged-in user:
-        if (options.filterByUser && user) {
-          const userEmail = (user.email || '').toLowerCase().trim();
-          const userName = (user.name || '').toLowerCase().trim();
-          const isCurrentPawar = userEmail.includes('pawar') || userName.includes('pawar');
-
-          const userLogs = normalized.filter((item) => {
-            const itemEmail = (item.userEmail || '').toLowerCase().trim();
-            const itemName = (item.userName || '').toLowerCase().trim();
-
-            if (isCurrentPawar) {
-              return itemEmail.includes('pawar') || itemName.includes('pawar');
-            } else {
-              return !itemEmail.includes('pawar') && !itemName.includes('pawar');
-            }
-          });
-
-          return userLogs;
-        }
-
         // Filter out dummy starter fixtures so genuine user attempts are not polluted
-        const nonDummy = normalized.filter(
+        const nonDummy = parsed.filter(
           (item) =>
             !item.id.startsWith('log-ibuprofen-0') &&
             !item.id.startsWith('log-amox-0') &&
             !item.id.startsWith('log-amb-0') &&
             !item.id.startsWith('log-ins-0')
         );
+
+        // Strictly isolate logs to the currently authenticated user
+        if (options.filterByUser !== false) {
+          if (user) {
+            const userEmail = (user.email || '').toLowerCase().trim();
+            return nonDummy.filter((item) => {
+              if (item.userId && user.id) {
+                return item.userId === user.id;
+              }
+              const itemEmail = (item.userEmail || '').toLowerCase().trim();
+              return Boolean(userEmail && itemEmail && itemEmail === userEmail);
+            });
+          }
+          // Anonymous session: only return logs that have no userId/userEmail
+          return nonDummy.filter((item) => !item.userId && !item.userEmail);
+        }
 
         return nonDummy;
       }

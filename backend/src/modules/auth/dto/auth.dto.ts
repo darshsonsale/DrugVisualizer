@@ -51,3 +51,45 @@ export interface RegisterRequestDto {
   name?: string;
 }
 
+export interface RegisterResponseDto {
+  message: string;
+  user: UserProfileDto;
+}
+
+export interface ForgotPasswordRequestDto {
+  email: string;
+  portal?: 'learner' | 'admin';
+}
+
+export interface ForgotPasswordResponseDto {
+  message: string;
+  dev_reset_url?: string;
+}
+
+export interface ForgotPasswordResponseDto {
+  message: string;
+  email?: string;
+  devPreviewUrl?: string;
+}
+
+export interface VerifyOtpRequestDto {
+  email: string;
+  otp: string;
+}
+
+export interface VerifyOtpResponseDto {
+  message: string;
+  resetToken: string;
+}
+
+export interface ResetPasswordRequestDto {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ResetPasswordResponseDto {
+  message: string;
+  role: UserRole;
+}
+

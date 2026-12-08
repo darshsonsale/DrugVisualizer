@@ -1,9 +1,12 @@
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { getPool } from '../../../database/pool.js';
 import { config } from '../../../config/index.js';
-import { BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError, ConflictError } from '../../../common/errors/AppError.js';
+import { AppError, BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError, ConflictError } from '../../../common/errors/AppError.js';
+import { emailService } from '../../../services/email.service.js';
+import { validateEmailAddress, validatePasswordStrength } from '../../../validation/emailValidator.js';
 import type {
   User,
   RawUserRow,
@@ -16,7 +19,11 @@ import type {
   GoogleUserInfo,
   JwtTokenPayload,
   LoginRequestDto,
-  RegisterRequestDto
+  RegisterRequestDto,
+  RegisterResponseDto,
+  ForgotPasswordResponseDto,
+  VerifyOtpResponseDto,
+  ResetPasswordResponseDto
 } from '../dto/auth.dto.js';
 
 export async function hashPassword(password: string): Promise<string> {
@@ -30,6 +37,9 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, combinedHash: string): Promise<boolean> {
+  if (combinedHash.startsWith('$2a$') || combinedHash.startsWith('$2b$') || combinedHash.startsWith('$2y$')) {
+    return bcrypt.compare(password, combinedHash);
+  }
   return new Promise((resolve) => {
     const [salt, key] = combinedHash.split(':');
     if (!salt || !key) return resolve(false);
@@ -348,17 +358,27 @@ export class AuthService {
   /**
    * Registers a new regular user with username, email, and password.
    * Role is unconditionally and strictly defaulted to 'learner'.
+   * Does NOT start an authenticated session; user is redirected to Sign-In.
    */
-  public async registerWithPassword(dto: RegisterRequestDto): Promise<AuthSessionResponseDto> {
+  public async registerWithPassword(dto: RegisterRequestDto): Promise<RegisterResponseDto> {
+    const emailError = validateEmailAddress(dto.email);
+    if (emailError) {
+      throw new BadRequestError(emailError);
+    }
+    const passwordError = validatePasswordStrength(dto.password);
+    if (passwordError) {
+      throw new BadRequestError(passwordError);
+    }
+
     const email = dto.email.trim().toLowerCase();
     const pool = getPool();
 
     const existing = await pool.query<{ id: string }>(
-      `SELECT id FROM users WHERE email = $1;`,
+      `SELECT id FROM users WHERE LOWER(email) = LOWER($1);`,
       [email]
     );
     if (existing.rows.length > 0) {
-      throw new ConflictError('An account with this email address already exists. Please sign in instead.');
+      throw new ConflictError('An account with this email address already exists. Please sign in or reset your password.');
     }
 
     const passwordHash = await hashPassword(dto.password);
@@ -379,13 +399,278 @@ export class AuthService {
     ]);
 
     const user = mapUserRow(result.rows[0]);
-    const token = this.signSessionToken(user);
 
     return {
-      token,
-      expires_in: config.auth.jwtExpiresIn,
+      message: 'Account created successfully. Please sign in with your new credentials.',
       user: toUserProfileDto(user)
     };
+  }
+
+  /**
+   * Generates a cryptographically secure 6-digit OTP (10-min expiry),
+   * stores its SHA-256 hash in password_reset_otps, and sends it via SMTP email.
+   */
+  public async requestPasswordReset(
+    rawEmail: string,
+    _portal?: 'learner' | 'admin'
+  ): Promise<ForgotPasswordResponseDto> {
+    const emailError = validateEmailAddress(rawEmail);
+    if (emailError) {
+      throw new BadRequestError(emailError);
+    }
+
+    const email = rawEmail.trim().toLowerCase();
+    const pool = getPool();
+
+    const userRes = await pool.query<{ id: string; email: string; name: string | null; role: string }>(
+      `SELECT id, email, name, role FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1;`,
+      [email]
+    );
+
+    if (userRes.rows.length === 0) {
+      throw new AppError('No DrugTrek account found with this email address.', 404, 'ACCOUNT_NOT_FOUND');
+    }
+
+    const user = userRes.rows[0];
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = crypto.createHash('sha256').update(`${user.id}:${otp}`).digest('hex');
+    const otpId = `otp-${crypto.randomBytes(8).toString('hex')}`;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      // Invalidate any previous unused OTPs for this user
+      await client.query(
+        `UPDATE password_reset_otps SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL;`,
+        [user.id]
+      );
+      await client.query(
+        `INSERT INTO password_reset_otps (id, user_id, email, otp_hash, attempts, expires_at)
+         VALUES ($1, $2, $3, $4, 0, NOW() + INTERVAL '10 minutes');`,
+        [otpId, user.id, user.email, otpHash]
+      );
+
+      // Send OTP email via SMTP before committing so failed SMTP does not leave dangling OTPs
+      const emailResult = await emailService.sendPasswordResetOtpEmail(user.email, otp, user.name);
+
+      await client.query('COMMIT');
+
+      return {
+        message: `A 6-digit verification code has been sent to ${user.email}.`,
+        email: user.email,
+        devPreviewUrl: emailResult.previewUrl
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Verifies a 6-digit email OTP against password_reset_otps (checking expiry & max 5 attempts),
+   * and returns a short-lived single-use resetToken for Step 3.
+   */
+  public async verifyPasswordResetOtp(rawEmail: string, rawOtp: string): Promise<VerifyOtpResponseDto> {
+    const emailError = validateEmailAddress(rawEmail);
+    if (emailError) {
+      throw new BadRequestError(emailError);
+    }
+
+    const email = rawEmail.trim().toLowerCase();
+    const otp = (rawOtp || '').trim();
+    if (!/^\d{6}$/.test(otp)) {
+      throw new BadRequestError('Please enter a valid 6-digit OTP.');
+    }
+
+    const pool = getPool();
+    const userRes = await pool.query<{ id: string }>(
+      `SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1;`,
+      [email]
+    );
+    if (userRes.rows.length === 0) {
+      throw new AppError('No DrugTrek account found with this email address.', 404, 'ACCOUNT_NOT_FOUND');
+    }
+    const userId = userRes.rows[0].id;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const otpRes = await client.query<{
+        id: string;
+        otp_hash: string;
+        attempts: number;
+        expires_at: Date;
+      }>(
+        `SELECT id, otp_hash, attempts, expires_at
+         FROM password_reset_otps
+         WHERE user_id = $1 AND used_at IS NULL
+         ORDER BY created_at DESC
+         LIMIT 1
+         FOR UPDATE;`,
+        [userId]
+      );
+
+      if (otpRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        throw new BadRequestError('No active OTP found. Please request a new one.');
+      }
+
+      const otpRow = otpRes.rows[0];
+      if (new Date(otpRow.expires_at).getTime() <= Date.now()) {
+        await client.query(`UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1;`, [otpRow.id]);
+        await client.query('COMMIT');
+        throw new BadRequestError('OTP has expired. Please request a new one.');
+      }
+
+      if (otpRow.attempts >= 5) {
+        await client.query(`UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1;`, [otpRow.id]);
+        await client.query('COMMIT');
+        throw new BadRequestError('Maximum OTP attempts exceeded. Please request a new OTP.');
+      }
+
+      const expectedBuf = Buffer.from(otpRow.otp_hash, 'hex');
+      const actualHash = crypto.createHash('sha256').update(`${userId}:${otp}`).digest('hex');
+      const actualBuf = Buffer.from(actualHash, 'hex');
+
+      const isMatch = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+      if (!isMatch) {
+        const nextAttempts = otpRow.attempts + 1;
+        await client.query(
+          `UPDATE password_reset_otps
+           SET attempts = $1, used_at = CASE WHEN $1 >= 5 THEN NOW() ELSE NULL END
+           WHERE id = $2;`,
+          [nextAttempts, otpRow.id]
+        );
+        await client.query('COMMIT');
+        throw new BadRequestError(
+          nextAttempts >= 5
+            ? 'Invalid OTP. Maximum attempts reached—please request a new OTP.'
+            : 'Invalid OTP. Please try again.'
+        );
+      }
+
+      // Mark OTP verified & used, then issue a single-use resetToken (10-min expiry)
+      await client.query(
+        `UPDATE password_reset_otps SET verified_at = NOW(), used_at = NOW() WHERE id = $1;`,
+        [otpRow.id]
+      );
+
+      const rawResetToken = crypto.randomBytes(32).toString('hex');
+      const resetTokenHash = crypto.createHash('sha256').update(rawResetToken).digest('hex');
+      const tokenId = `prt-${crypto.randomBytes(8).toString('hex')}`;
+
+      await client.query(
+        `UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL;`,
+        [userId]
+      );
+      await client.query(
+        `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '10 minutes');`,
+        [tokenId, userId, resetTokenHash]
+      );
+
+      await client.query('COMMIT');
+
+      return {
+        message: 'OTP verified successfully. Please create your new password.',
+        resetToken: rawResetToken
+      };
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {}
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Verifies single-use reset token, hashes new password with bcrypt (cost 12),
+   * updates password in users table without altering role, and invalidates prior sessions.
+   */
+  public async resetPassword(rawToken: string, newPassword: string): Promise<ResetPasswordResponseDto> {
+    const token = typeof rawToken === 'string' ? rawToken.trim() : '';
+    if (!token || !/^[a-fA-F0-9]{32,128}$/.test(token)) {
+      throw new BadRequestError('Invalid or malformed password reset token. Please request a new reset link.');
+    }
+
+    const passwordError = validatePasswordStrength(newPassword);
+    if (passwordError) {
+      throw new BadRequestError(passwordError);
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const pool = getPool();
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      const tokenRes = await client.query<{
+        id: string;
+        user_id: string;
+        expires_at: Date;
+        used_at: Date | null;
+      }>(
+        `SELECT id, user_id, expires_at, used_at
+         FROM password_reset_tokens
+         WHERE token_hash = $1
+         FOR UPDATE;`,
+        [tokenHash]
+      );
+
+      if (tokenRes.rows.length === 0) {
+        throw new BadRequestError('Invalid password reset link. Please request a new one.');
+      }
+
+      const tokenRow = tokenRes.rows[0];
+      if (tokenRow.used_at !== null) {
+        throw new BadRequestError('This password reset link has already been used. Please request a new one.');
+      }
+
+      if (new Date(tokenRow.expires_at).getTime() <= Date.now()) {
+        throw new BadRequestError('This password reset link has expired. Please request a new one.');
+      }
+
+      const bcryptHash = await bcrypt.hash(newPassword, 12);
+
+      // Update password and password_updated_at (preserving existing role)
+      const userUpdateRes = await client.query<{ role: string }>(
+        `UPDATE users
+         SET password_hash = $1, password_updated_at = NOW(), updated_at = NOW()
+         WHERE id = $2
+         RETURNING role;`,
+        [bcryptHash, tokenRow.user_id]
+      );
+
+      if (userUpdateRes.rows.length === 0) {
+        throw new NotFoundError('User', tokenRow.user_id);
+      }
+
+      // Mark token used and revoke all other unused tokens for this user
+      await client.query(
+        `UPDATE password_reset_tokens
+         SET used_at = NOW()
+         WHERE user_id = $1 AND used_at IS NULL;`,
+        [tokenRow.user_id]
+      );
+
+      await client.query('COMMIT');
+
+      return {
+        message: 'Your password has been reset successfully. Please sign in with your new password.',
+        role: userUpdateRes.rows[0].role as UserRole
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -474,19 +759,19 @@ export class AuthService {
     try {
       // Ensure admin@biolumen.org has default admin password if empty
       const adminRes = await getPool().query<RawUserRow>(
-        `SELECT id, name, password_hash FROM users WHERE email = 'admin@biolumen.org';`
+        `SELECT id, name, password_hash FROM users WHERE email = 'rakeshpatil@gmail.com';`
       );
       if (adminRes.rows.length > 0) {
         if (!adminRes.rows[0].password_hash) {
-          const adminHash = await hashPassword('Admin@BioLumen2026!');
+          const adminHash = await hashPassword('Rakesh@123');
           await getPool().query(
-            `UPDATE users SET password_hash = $1 WHERE email = 'admin@biolumen.org';`,
+            `UPDATE users SET password_hash = $1 WHERE email = 'rakeshpatil@gmail.com';`,
             [adminHash]
           );
         }
         if (!adminRes.rows[0].name) {
           await getPool().query(
-            `UPDATE users SET name = 'Admin' WHERE email = 'admin@biolumen.org';`
+            `UPDATE users SET name = 'Rakesh Patil' WHERE email = 'rakeshpatil@gmail.com';`
           );
         }
       }
@@ -509,5 +794,5 @@ export class AuthService {
 }
 
 export const authService = new AuthService();
-authService.bootstrapDefaultCredentials().catch(() => {});
+authService.bootstrapDefaultCredentials().catch(() => { });
 

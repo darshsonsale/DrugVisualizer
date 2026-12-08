@@ -2,7 +2,14 @@ import { Router, type Request, type Response } from 'express';
 import { authController } from './controllers/auth.controller.js';
 import type { ApiResponse } from '../../common/types/index.js';
 import { sensitiveRateLimiter, adminRateLimiter, validateBody } from '../../middleware/index.js';
-import { googleVerifyBodySchema, loginBodySchema, registerBodySchema } from '../../validation/index.js';
+import {
+  googleVerifyBodySchema,
+  loginBodySchema,
+  registerBodySchema,
+  forgotPasswordBodySchema,
+  verifyOtpBodySchema,
+  resetPasswordBodySchema
+} from '../../validation/index.js';
 
 export const authRouter: Router = Router();
 
@@ -28,6 +35,30 @@ authRouter.post(
   adminRateLimiter,
   validateBody(loginBodySchema),
   (req, res, next) => authController.loginAdmin(req, res, next)
+);
+
+// POST /api/v1/auth/forgot-password - Request a single-use password reset link
+authRouter.post(
+  '/forgot-password',
+  sensitiveRateLimiter,
+  validateBody(forgotPasswordBodySchema),
+  (req, res, next) => authController.forgotPassword(req, res, next)
+);
+
+// POST /api/v1/auth/verify-otp - Verify 6-digit email OTP and issue short-lived reset token
+authRouter.post(
+  '/verify-otp',
+  sensitiveRateLimiter,
+  validateBody(verifyOtpBodySchema),
+  (req, res, next) => authController.verifyOtp(req, res, next)
+);
+
+// POST /api/v1/auth/reset-password - Complete password reset using single-use token
+authRouter.post(
+  '/reset-password',
+  sensitiveRateLimiter,
+  validateBody(resetPasswordBodySchema),
+  (req, res, next) => authController.resetPassword(req, res, next)
 );
 
 // GET /api/v1/auth/google/url - Obtain Google OAuth 2.0 consent URL with CSRF state

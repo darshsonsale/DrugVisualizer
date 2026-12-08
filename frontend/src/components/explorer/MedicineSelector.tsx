@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { DrugSummary } from '../../api/types';
+import { useSelectedDrug } from '../../context/SelectedDrugContext';
 import './medicineSelector.css';
 
 export interface MedicineSelectorProps {
@@ -18,6 +19,7 @@ export const MedicineSelector: React.FC<MedicineSelectorProps> = ({
   drugs,
   onSelectDrug,
 }) => {
+  const { setSelectedDrugId } = useSelectedDrug();
   // Predefined structured journey pipelines for the 4 medicines matching the 3D organ pipeline
   const getDrugJourneyLayout = (drugId: string): { row1: JourneyStep[]; row2?: JourneyStep[]; routeName: string } => {
     switch (drugId) {
@@ -297,6 +299,7 @@ export const MedicineSelector: React.FC<MedicineSelectorProps> = ({
                 <Link
                   to={`/learn?drug=${encodeURIComponent(drug.id)}`}
                   className="medicine-learn-link"
+                  onClick={() => setSelectedDrugId(drug.id)}
                 >
                   <span className="material-symbols-outlined text-[14px]">
                     menu_book

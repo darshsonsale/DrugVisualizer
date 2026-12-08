@@ -18,15 +18,35 @@ declare global {
   }
 }
 
+function extractCookieToken(cookieHeader: string | undefined, cookieName: string): string | null {
+  if (!cookieHeader) return null;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const eqIndex = pair.indexOf('=');
+    if (eqIndex === -1) continue;
+    const key = pair.slice(0, eqIndex).trim();
+    if (key === cookieName) {
+      const rawVal = pair.slice(eqIndex + 1).trim();
+      try {
+        return decodeURIComponent(rawVal);
+      } catch {
+        return rawVal;
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Authentication Context Middleware
  *
  * Resolves caller identity:
  * 1. Checks 'Authorization: Bearer <jwt>' header. Verifies token cryptographically.
  *    If an invalid/expired token is provided, returns HTTP 401 Unauthorized.
- * 2. If no Bearer token and in non-production environment: allows 'X-Dev-User-Id'
+ * 2. Checks 'drugtrek_session' HTTP-only session cookie if no Bearer header is present.
+ * 3. If no Bearer/cookie token and in non-production environment: allows 'X-Dev-User-Id'
  *    bridge to preserve backward-compatible automated integration testing.
- * 3. Otherwise: defaults caller to anonymous ('req.auth = null').
+ * 4. Otherwise: defaults caller to anonymous ('req.auth = null').
  */
 export function authContextMiddleware(req: Request, _res: Response, next: NextFunction): void {
   const authHeader = req.headers['authorization'];
@@ -53,7 +73,26 @@ export function authContextMiddleware(req: Request, _res: Response, next: NextFu
     }
   }
 
-  // 2. Non-production development bridge for automated testing
+  // 2. Process HTTP-only session cookie if present
+  const cookieToken = extractCookieToken(req.headers['cookie'], 'drugtrek_session');
+  if (cookieToken) {
+    try {
+      const payload = authService.verifySessionToken(cookieToken);
+      req.auth = {
+        userId: payload.sub,
+        email: payload.email,
+        role: payload.role,
+        isDevAuth: false
+      };
+      return next();
+    } catch {
+      // Stale/expired cookie: treat as anonymous so public routes still function
+      req.auth = null;
+      return next();
+    }
+  }
+
+  // 3. Non-production development bridge for automated testing
   if (!config.isProduction) {
     const devUserId = req.headers['x-dev-user-id'];
     if (typeof devUserId === 'string' && devUserId.trim().length > 0) {

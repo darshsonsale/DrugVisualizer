@@ -60,11 +60,12 @@ export class QuizService {
   }
 
   /**
-   * Retrieves quiz for a specific drug ID.
+   * Retrieves quiz for a specific drug ID and optional set number (1, 2, or 3).
    */
   public static async getQuizForDrug(
     drugId: string,
-    options: FetchOptions = {}
+    options: FetchOptions = {},
+    setNumber: number = 1
   ): Promise<ServiceFetchResult<QuizResponse>> {
     if (options.preferMock) {
       const mockQuiz = MOCK_QUIZZES_BY_DRUG[drugId] || MOCK_IBUPROFEN_QUIZ;
@@ -78,6 +79,7 @@ export class QuizService {
     try {
       const data = await apiClient.get<QuizResponse>(`/quizzes/drug/${encodeURIComponent(drugId)}`, {
         signal: options.signal,
+        params: setNumber > 1 ? { set: setNumber } : undefined,
       });
       return {
         data,

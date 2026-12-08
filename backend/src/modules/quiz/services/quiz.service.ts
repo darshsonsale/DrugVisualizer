@@ -2,6 +2,7 @@ import { getPool } from '../../../database/pool.js';
 import { NotFoundError, BadRequestError } from '../../../common/errors/AppError.js';
 import { progressService } from '../../progress/services/progress.service.js';
 import { drugsService } from '../../drugs/services/drugs.service.js';
+import { getBackendQuizSet } from '../data/quizSetBank.js';
 import type {
   QuizResponseDto,
   QuizQuestionDto,
@@ -103,10 +104,37 @@ export class QuizService {
   }
 
   /**
-   * Retrieves quiz for a specific drug.
+   * Retrieves quiz for a specific drug (supports Set 1 from DB, or Set 2/3 from confidential backend bank).
    */
-  public async getQuizForDrug(drugId: string): Promise<QuizResponseDto> {
+  public async getQuizForDrug(drugId: string, setNumber: number = 1): Promise<QuizResponseDto> {
     const drug = await drugsService.getDrugById(drugId);
+
+    if (setNumber > 1) {
+      const quizSet = getBackendQuizSet(drug.id, setNumber);
+      if (!quizSet) {
+        throw new NotFoundError(`Quiz Set ${setNumber} for drug`, drugId);
+      }
+
+      return {
+        id: quizSet.id,
+        drug_id: quizSet.drugId,
+        title: quizSet.title,
+        description: quizSet.description,
+        pass_percentage: quizSet.pass_percentage,
+        questions: quizSet.questions.map((q) => ({
+          id: q.id,
+          quiz_id: quizSet.id,
+          question_order: q.question_order,
+          question_text: q.question_text,
+          options: q.options.map((opt) => ({
+            id: opt.id,
+            question_id: q.id,
+            option_text: opt.option_text
+          }))
+        }))
+      };
+    }
+
     const query = `
       SELECT id
       FROM quizzes

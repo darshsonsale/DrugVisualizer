@@ -31,10 +31,16 @@ export class ApiClient {
   private baseUrl: string;
   private defaultTimeoutMs: number;
   private authToken: string | null = null;
+  private unauthorizedHandler: (() => void) | null = null;
+
   constructor(baseUrl?: string, defaultTimeoutMs: number = 10000) {
     const fallbackUrl = import.meta.env.PROD ? '/api/v1' : 'http://localhost:3000/api/v1';
     this.baseUrl = (baseUrl || import.meta.env.VITE_API_BASE_URL || fallbackUrl).replace(/\/+$/, '');
     this.defaultTimeoutMs = defaultTimeoutMs;
+  }
+
+  public setUnauthorizedHandler(handler: (() => void) | null): void {
+    this.unauthorizedHandler = handler;
   }
 
   /**
@@ -121,6 +127,7 @@ export class ApiClient {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
+        credentials: 'include',
         signal: controller.signal,
       });
 
@@ -141,12 +148,29 @@ export class ApiClient {
 
       // Check HTTP OK status
       if (!response.ok) {
-        const errorData = responseData as { message?: string; error?: { message?: string; code?: string }; code?: string } | null;
+        const errorData = responseData as {
+          message?: string;
+          error?: {
+            message?: string;
+            code?: string;
+            details?: { issues?: Array<{ field?: string; message?: string }> };
+          };
+          code?: string;
+        } | null;
+        const issues = errorData?.error?.details?.issues;
+        const issueMessages = Array.isArray(issues)
+          ? issues.map((i) => i.message).filter((m): m is string => Boolean(m))
+          : [];
+        const baseMsg = errorData?.error?.message || errorData?.message;
         const errorMessage =
-          errorData?.error?.message ||
-          errorData?.message ||
-          `HTTP Error ${response.status}: ${response.statusText}`;
+          issueMessages.length > 0 && (!baseMsg || baseMsg === 'Invalid request payload' || baseMsg === 'Invalid query parameters' || baseMsg === 'Invalid path parameters')
+            ? issueMessages.join(' ')
+            : baseMsg || `HTTP Error ${response.status}: ${response.statusText}`;
         const errorCode = errorData?.error?.code || errorData?.code;
+
+        if (response.status === 401 && this.authToken && !endpoint.startsWith('/auth/login') && !endpoint.startsWith('/auth/logout')) {
+          this.unauthorizedHandler?.();
+        }
 
         throw new ApiError(errorMessage, response.status, errorCode, responseData);
       }

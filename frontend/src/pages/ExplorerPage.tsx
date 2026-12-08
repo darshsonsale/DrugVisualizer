@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSelectedDrug, normalizeDrugId } from '../context/SelectedDrugContext';
 import { useProgress } from '../hooks/useProgress';
 import { usePathway } from '../hooks/usePathway';
 import { FoodCondition, DrugSummary, PathwayNodeWithDetails } from '../api/types';
@@ -20,12 +21,15 @@ import '../components/explorer/explorer.css';
 
 export const ExplorerPage: React.FC = () => {
   const { user } = useAuth();
+  const { selectedDrugId: globalDrugId, setSelectedDrugId: setGlobalDrugId } = useSelectedDrug();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramDrug = searchParams.get('drug');
   const paramView = searchParams.get('view');
 
   const [availableDrugs, setAvailableDrugs] = useState<DrugSummary[]>([]);
-  const [selectedDrugId, setSelectedDrugId] = useState<string>(paramDrug || 'drug-ibuprofen-001');
+  const [selectedDrugId, setSelectedDrugId] = useState<string>(
+    normalizeDrugId(paramDrug) || globalDrugId
+  );
 
   // Authenticated station exploration progress
   const { markNodeCompleted } = useProgress(selectedDrugId, { autoFetch: Boolean(user) });
@@ -45,17 +49,19 @@ export const ExplorerPage: React.FC = () => {
       });
   }, []);
 
-  // Synchronize state with URL parameters
+  // Synchronize state with URL parameters and global SelectedDrugContext
   useEffect(() => {
-    if (paramDrug) {
-      setSelectedDrugId(paramDrug);
+    const normalizedParam = normalizeDrugId(paramDrug);
+    if (normalizedParam) {
+      setSelectedDrugId(normalizedParam);
+      setGlobalDrugId(normalizedParam);
     }
     if (paramView === '3d') {
       setCurrentView('workspace');
     } else if (paramView === 'selector') {
       setCurrentView('selector');
     }
-  }, [paramDrug, paramView]);
+  }, [paramDrug, paramView, setGlobalDrugId]);
 
   const {
     data,
@@ -153,8 +159,11 @@ export const ExplorerPage: React.FC = () => {
   const handleToggleAutoTransit = useCallback(() => {
     setIsAutoTransitActive((prev) => {
       const next = !prev;
-      if (next && !selectedNodeId && data?.nodes?.length) {
-        setSelectedNodeId(data.nodes[0].id);
+      if (next && data?.nodes?.length) {
+        const lastNodeId = data.nodes[data.nodes.length - 1].id;
+        if (!selectedNodeId || selectedNodeId === lastNodeId) {
+          setSelectedNodeId(data.nodes[0].id);
+        }
       }
       return next;
     });
@@ -183,11 +192,12 @@ export const ExplorerPage: React.FC = () => {
   const handleSelectDrug = useCallback(
     (drugId: string) => {
       setSelectedDrugId(drugId);
+      setGlobalDrugId(drugId);
       setSelectedNodeId(null);
       setCurrentView('workspace');
       setSearchParams({ drug: drugId, view: '3d' });
     },
-    [setSearchParams]
+    [setSearchParams, setGlobalDrugId]
   );
 
   const handleBackToSelector = useCallback(() => {
@@ -195,7 +205,7 @@ export const ExplorerPage: React.FC = () => {
     setSearchParams({});
   }, [setSearchParams]);
 
-  // Auto-transit animation loop with speed scaling
+  // Auto-transit animation loop with speed scaling (stops automatically after one full route)
   useEffect(() => {
     if (!isAutoTransitActive || !data?.nodes?.length) return;
 
@@ -205,8 +215,11 @@ export const ExplorerPage: React.FC = () => {
         const nodes = data.nodes;
         const currentSelected = currentId || nodes[0].id;
         const currentIndex = nodes.findIndex((n) => n.id === currentSelected);
-        const nextIndex = (currentIndex + 1) % nodes.length;
-        return nodes[nextIndex].id;
+        if (currentIndex >= nodes.length - 1) {
+          setIsAutoTransitActive(false);
+          return nodes[nodes.length - 1].id;
+        }
+        return nodes[currentIndex + 1].id;
       });
     }, intervalTime);
 

@@ -111,14 +111,14 @@ export const SEED_PATHWAY_VARIATIONS: SeedPathwayVariation[] = [
     pathway_id: 'pathway-ibuprofen-fasting',
     condition: 'BEFORE_FOOD',
     name: 'Oral Absorption Pathway (Fasting / Before Food)',
-    description: 'Rapid gastric emptying and accelerated small intestinal passive transcellular absorption.'
+    description: 'Empty stomach allows the tablet to pass quickly into the small intestine for fast absorption and quicker pain relief.'
   },
   {
     id: 'pvar-ibup-after',
     pathway_id: 'pathway-ibuprofen-fasting',
     condition: 'AFTER_FOOD',
     name: 'Oral Absorption Pathway (Fed State / After Food)',
-    description: 'Delayed gastric emptying leading to broadened absorption window and delayed peak plasma concentration.'
+    description: 'Food slows stomach emptying, delaying peak pain relief slightly while protecting the stomach lining from irritation.'
   },
   // Amoxicillin
   {
@@ -126,14 +126,14 @@ export const SEED_PATHWAY_VARIATIONS: SeedPathwayVariation[] = [
     pathway_id: 'pathway-amox-fasting',
     condition: 'BEFORE_FOOD',
     name: 'Amoxicillin Oral Absorption Pathway (Fasting / Before Food)',
-    description: 'Rapid unhindered gastric emptying and peak uptake via proton-coupled oligopeptide transporter PEPT1.'
+    description: 'Empty stomach allows amoxicillin to reach the small intestine quickly, where nutrient pumps (PEPT1) rapidly absorb it.'
   },
   {
     id: 'pvar-amox-after',
     pathway_id: 'pathway-amox-fasting',
     condition: 'AFTER_FOOD',
     name: 'Amoxicillin Oral Absorption Pathway (After Food)',
-    description: 'Food delays gastric emptying but total antibiotic absorption AUC remains unchanged.'
+    description: 'Food slows down stomach movement slightly, but the total amount of antibiotic absorbed into your blood stays the same.'
   },
   // Ambroxol Syrup
   {
@@ -141,29 +141,29 @@ export const SEED_PATHWAY_VARIATIONS: SeedPathwayVariation[] = [
     pathway_id: 'pathway-ambroxol-fasting',
     condition: 'BEFORE_FOOD',
     name: 'Ambroxol Syrup Secretolytic Pathway (Fasting / Before Food)',
-    description: 'Direct liquid oral deglutition without solid disintegration, leading to fast absorption.'
+    description: 'Because it is already a liquid syrup, it skips tablet breakdown and moves rapidly into the intestine for fast absorption.'
   },
   {
     id: 'pvar-amb-after',
     pathway_id: 'pathway-ambroxol-fasting',
     condition: 'AFTER_FOOD',
     name: 'Ambroxol Syrup Secretolytic Pathway (After Food)',
-    description: 'Syrup gastric transit moderately buffered by meal, maintaining total mucolytic therapeutic efficacy.'
+    description: 'A meal slows stomach emptying slightly, gently buffering the syrup while keeping full mucus-clearing effectiveness.'
   },
   // Insulin
   {
     id: 'pvar-ins-before',
     pathway_id: 'pathway-insulin-fasting',
     condition: 'BEFORE_FOOD',
-    name: 'Subcutaneous Insulin Parenteral Pathway (Preprandial Administration)',
-    description: 'Administered 15-30 min before meals to synchronize peak circulating insulin with enteral glucose absorption.'
+    name: 'Subcutaneous Insulin Parenteral Pathway (Pre-Meal Timing)',
+    description: 'Given 15–30 minutes before a meal so insulin peaks in the blood right as digested sugar enters from food.'
   },
   {
     id: 'pvar-ins-after',
     pathway_id: 'pathway-insulin-fasting',
     condition: 'AFTER_FOOD',
-    name: 'Subcutaneous Insulin Parenteral Pathway (Postprandial Response)',
-    description: 'Parenteral absorption profile operates independently of gastrointestinal contents, countering postprandial glycemic excursions.'
+    name: 'Subcutaneous Insulin Parenteral Pathway (After-Meal Response)',
+    description: 'Injected under the skin, so food in the stomach does not block its absorption as it works to lower after-meal blood sugar.'
   }
 ];
 

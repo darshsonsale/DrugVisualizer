@@ -78,7 +78,7 @@ if (nodeEnv === 'production' && (!jwtSecret || jwtSecret.length < 32)) {
   console.warn('[Security Warning] JWT_SECRET is not configured or too short for production use.');
 }
 
-const rawAdminEmails = process.env.ADMIN_EMAILS || 'admin@biolumen.org,demo.admin@biolumen.org';
+const rawAdminEmails = process.env.ADMIN_EMAILS || 'rakeshpatil@gmail.com,admin@biolumen.org,demo.admin@biolumen.org';
 const parsedAdminEmails = rawAdminEmails
   .split(',')
   .map((e) => e.trim().toLowerCase())

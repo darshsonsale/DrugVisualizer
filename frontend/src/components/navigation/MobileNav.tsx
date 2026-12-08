@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { MAIN_NAV_ITEMS } from '../../types/navigation';
 import { useAuth } from '../../context/AuthContext';
+import { useSelectedDrug } from '../../context/SelectedDrugContext';
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -10,14 +11,22 @@ interface MobileNavProps {
 
 export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const { selectedDrugId } = useSelectedDrug();
   if (!isOpen) return null;
+
+  const resolveNavTarget = (path: string) => {
+    if (path === '/learn' || path === '/quiz' || path === '/progress') {
+      return `${path}?drug=${encodeURIComponent(selectedDrugId)}`;
+    }
+    return path;
+  };
 
   return (
     <nav className="mobile-nav-menu" aria-label="Mobile Navigation">
       {MAIN_NAV_ITEMS.map((item) => (
         <NavLink
           key={item.path}
-          to={item.path}
+          to={resolveNavTarget(item.path)}
           end={item.path === '/'}
           onClick={onClose}
           className={({ isActive }) =>
@@ -73,7 +82,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
                 login
               </span>
-              <span>Sign In / Register</span>
+              <span>Sign In / Sign Up</span>
             </NavLink>
 
             <NavLink

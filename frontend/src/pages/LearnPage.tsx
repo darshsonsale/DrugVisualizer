@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useContent } from '../hooks/useContent';
+import { useSelectedDrug, normalizeDrugId } from '../context/SelectedDrugContext';
 import { Accordion, SegmentedToggle } from '../components/ui';
 import type { FoodCondition } from '../api/types';
 import '../styles/learn.css';
@@ -22,13 +23,24 @@ const DRUG_TABS: DrugTabOption[] = [
 
 export const LearnPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawDrugParam = searchParams.get('drug') || 'drug-ibuprofen-001';
+  const { selectedDrugId, setSelectedDrugId } = useSelectedDrug();
+  const urlDrug = normalizeDrugId(searchParams.get('drug'));
+  const resolvedDrugId = urlDrug || selectedDrugId;
   const [condition, setCondition] = useState<FoodCondition>('BEFORE_FOOD');
 
   // Match canonical ID or short slug
   const activeTab = DRUG_TABS.find(
-    (t) => t.id === rawDrugParam || t.slug.toLowerCase() === rawDrugParam.toLowerCase()
+    (t) => t.id === resolvedDrugId
   ) || DRUG_TABS[0];
+
+  // Keep SelectedDrugContext and URL ?drug= synchronized across refreshes
+  useEffect(() => {
+    if (urlDrug && urlDrug !== selectedDrugId) {
+      setSelectedDrugId(urlDrug);
+    } else if (!searchParams.get('drug')) {
+      setSearchParams({ drug: activeTab.id }, { replace: true });
+    }
+  }, [urlDrug, selectedDrugId, setSelectedDrugId, searchParams, setSearchParams, activeTab.id]);
 
   const { data, loading, error, refetch } = useContent(activeTab.id, condition);
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({});
@@ -41,7 +53,8 @@ export const LearnPage: React.FC = () => {
   };
 
   const handleSelectDrug = (tab: DrugTabOption) => {
-    setSearchParams({ drug: tab.slug });
+    setSelectedDrugId(tab.id);
+    setSearchParams({ drug: tab.id });
   };
 
   const drug = data?.drug;
@@ -63,7 +76,7 @@ export const LearnPage: React.FC = () => {
         <div className="learn-header__intro">
           <div className="learn-badge">
             <span className="learn-badge__dot" aria-hidden="true" />
-            <span>Pharmacokinetics Guide • Educational Atlas</span>
+            <span>Medicine Journey Guide • Student Atlas</span>
           </div>
 
           <h1 className="learn-title">
@@ -71,8 +84,8 @@ export const LearnPage: React.FC = () => {
           </h1>
 
           <p className="learn-subtitle">
-            A didactic, student-friendly exploration of drug absorption, distribution, metabolism,
-            and excretion (ADME) through human organ systems.
+            A clear, student-friendly guide to how this medicine is absorbed, distributed,
+            processed, and cleared by your body.
           </p>
 
           {/* Medication Selector Tabs */}
@@ -103,60 +116,60 @@ export const LearnPage: React.FC = () => {
               <span className="learn-metric-card__label">
                 {activeTab.id === 'drug-insulin-004' ? 'Onset of Action' : 'Peak Onset (Tmax)'}
               </span>
-              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary-container, #00e5ff)' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary, #167D78)' }}>
                 timer
               </span>
             </div>
             <div className="learn-metric-card__val">
               {loading ? '...' : drug?.tmax_hours != null ? `${drug.tmax_hours}` : '—'}{' '}
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface-variant, #bac9cc)', fontWeight: 500 }}>hrs</span>
+              <span style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #475569)', fontWeight: 600 }}>hrs</span>
             </div>
             <p className="learn-metric-card__desc">
               {activeTab.id === 'drug-insulin-004'
-                ? 'Clinical action onset (Peak Tmax: 1.5–3.5 hrs)'
-                : 'Plasma peak absorption time'}
+                ? 'Starts working in 30–60 min (Peak: 1.5–3.5 hrs)'
+                : 'Time to reach peak blood level'}
             </p>
           </div>
 
           <div className="learn-metric-card">
             <div className="learn-metric-card__header">
               <span className="learn-metric-card__label">Bioavailability</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-secondary, #4edea3)' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-secondary, #4A7C59)' }}>
                 link
               </span>
             </div>
             <div className="learn-metric-card__val">
               {loading ? '...' : drug?.bioavailability_pct != null ? `${drug.bioavailability_pct}%` : '100%'}{' '}
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface-variant, #bac9cc)', fontWeight: 500 }}>Systemic</span>
+              <span style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #475569)', fontWeight: 600 }}>Systemic</span>
             </div>
-            <p className="learn-metric-card__desc">Active fraction reaching circulation</p>
+            <p className="learn-metric-card__desc">Share of dose entering the bloodstream</p>
           </div>
 
           <div className="learn-metric-card">
             <div className="learn-metric-card__header">
               <span className="learn-metric-card__label">Clearance Half-Life (t½)</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-tertiary-container, #ffc589)' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: '#B45309' }}>
                 hourglass_empty
               </span>
             </div>
             <div className="learn-metric-card__val">
               {loading ? '...' : drug?.half_life_hours != null ? `${drug.half_life_hours}` : '—'}{' '}
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface-variant, #bac9cc)', fontWeight: 500 }}>hrs</span>
+              <span style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #475569)', fontWeight: 600 }}>hrs</span>
             </div>
-            <p className="learn-metric-card__desc">Systemic elimination rate</p>
+            <p className="learn-metric-card__desc">Time to clear half of the medicine</p>
           </div>
 
           <div className="learn-metric-card">
             <div className="learn-metric-card__header">
               <span className="learn-metric-card__label">Administration Route</span>
-              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary, #c3f5ff)' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-primary, #167D78)' }}>
                 vaccines
               </span>
             </div>
-            <div className="learn-metric-card__val" style={{ fontSize: '1.2rem' }}>
+            <div className="learn-metric-card__val" style={{ fontSize: '1.25rem' }}>
               {loading ? '...' : drug?.route || activeTab.form}
             </div>
-            <p className="learn-metric-card__desc">Formulation &amp; delivery pathway</p>
+            <p className="learn-metric-card__desc">How the medicine enters your body</p>
           </div>
         </div>
       </header>
@@ -167,54 +180,54 @@ export const LearnPage: React.FC = () => {
           <div className="learn-section__tag">
             <span>01</span>
             <div className="learn-section__tag-line" aria-hidden="true" />
-            <span>ADME Pharmacokinetics Profile</span>
+            <span>How Your Body Processes It</span>
           </div>
 
           <div className="learn-mechanism-card">
             <div className="learn-mechanism-card__info">
               <h2 id="adme-overview-heading" className="learn-section__heading">
-                Pharmacokinetic Profile of {drug?.name || activeTab.label}
+                How {drug?.name || activeTab.label} Moves Through Your Body
               </h2>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem', marginTop: '0.5rem' }}>
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary, #167D78)' }}>
-                    ABSORPTION
+                  <span style={{ fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--color-primary, #167D78)' }}>
+                    ABSORPTION (ENTERING THE BLOOD)
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '1.075rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.68 }}>
                     {data.adme_overview.absorption}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-secondary, #4A7C59)' }}>
-                    DISTRIBUTION
+                  <span style={{ fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--color-secondary, #4A7C59)' }}>
+                    DISTRIBUTION (TRAVELING TO TISSUES)
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '1.075rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.68 }}>
                     {data.adme_overview.distribution}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-tertiary, #B86B1F)' }}>
-                    METABOLISM
+                  <span style={{ fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.06em', color: '#B45309' }}>
+                    METABOLISM (PROCESSING IN THE BODY)
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '1.075rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.68 }}>
                     {data.adme_overview.metabolism}
                   </span>
                 </div>
 
                 <div className="learn-clinical-note">
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7C3AED' }}>
-                    EXCRETION
+                  <span style={{ fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.06em', color: '#7C3AED' }}>
+                    EXCRETION (LEAVING THE BODY)
                   </span>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '1.075rem', color: 'var(--color-on-surface, #1E293B)', lineHeight: 1.68 }}>
                     {data.adme_overview.excretion}
                   </span>
                 </div>
               </div>
 
-              <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--color-on-surface-variant, #475569)' }}>
+              <div style={{ marginTop: '0.65rem', fontSize: '0.875rem', color: 'var(--color-on-surface-variant, #475569)' }}>
                 <strong>Evidence Sources:</strong> {data.adme_overview.source}
               </div>
             </div>
@@ -236,8 +249,8 @@ export const LearnPage: React.FC = () => {
               <h2 id="condition-dynamics-heading" className="learn-section__heading" style={{ margin: 0 }}>
                 Fasted vs. Fed State Dynamics
               </h2>
-              <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                Compare how food presence modulates gastrointestinal transit, mucosal protection, and absorption speed.
+              <p style={{ margin: '0.35rem 0 0', fontSize: '1.05rem', color: 'var(--color-on-surface-variant, #475569)', lineHeight: 1.6 }}>
+                Compare how taking this medicine on an empty stomach vs. after a meal changes transit speed and absorption.
               </p>
             </div>
 
@@ -255,12 +268,13 @@ export const LearnPage: React.FC = () => {
           {data?.limitation_note && (
             <div
               style={{
-                padding: '0.65rem 0.85rem',
+                padding: '0.75rem 1rem',
                 borderRadius: '8px',
-                background: 'rgba(0, 229, 255, 0.08)',
-                border: '1px solid rgba(0, 229, 255, 0.25)',
-                color: 'var(--color-primary-container, #00e5ff)',
-                fontSize: '0.8rem',
+                background: 'var(--color-primary-light, #E6F5F4)',
+                border: '1px solid rgba(22, 125, 120, 0.25)',
+                color: 'var(--color-primary, #167D78)',
+                fontSize: '0.9rem',
+                fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
@@ -274,33 +288,34 @@ export const LearnPage: React.FC = () => {
           {data?.pathway_variation && (
             <div
               style={{
-                padding: '1rem',
-                borderRadius: '8px',
-                background: 'var(--color-surface-container, #19202a)',
-                border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
+                padding: '1.15rem 1.25rem',
+                borderRadius: '10px',
+                background: 'var(--color-surface-container-high, #EDF3EF)',
+                border: '1px solid var(--border-subtle, #C5D8CD)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.5rem',
+                gap: '0.6rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                 <span
                   style={{
-                    fontSize: '0.75rem',
+                    fontSize: '0.85rem',
                     fontWeight: 700,
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                    background: condition === 'AFTER_FOOD' ? 'rgba(78, 222, 163, 0.15)' : 'rgba(0, 229, 255, 0.15)',
-                    color: condition === 'AFTER_FOOD' ? '#4edea3' : '#00e5ff',
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: '6px',
+                    background: condition === 'AFTER_FOOD' ? 'rgba(74, 124, 89, 0.14)' : 'var(--color-primary-light, #E6F5F4)',
+                    color: condition === 'AFTER_FOOD' ? 'var(--color-secondary, #4A7C59)' : 'var(--color-primary, #167D78)',
+                    border: `1px solid ${condition === 'AFTER_FOOD' ? 'rgba(74, 124, 89, 0.28)' : 'rgba(22, 125, 120, 0.25)'}`,
                   }}
                 >
                   {data.pathway_variation.name}
                 </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--color-on-surface-variant, #bac9cc)' }}>
-                  Active Condition: <strong>{condition === 'AFTER_FOOD' ? 'Fed State' : 'Fasted State'}</strong>
+                <span style={{ fontSize: '0.9rem', color: 'var(--color-on-surface-variant, #475569)' }}>
+                  Active Condition: <strong style={{ color: 'var(--color-on-surface, #1E293B)' }}>{condition === 'AFTER_FOOD' ? 'Fed State' : 'Fasted State'}</strong>
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--color-on-surface, #dce3f0)' }}>
+              <p style={{ margin: 0, fontSize: '1.075rem', lineHeight: 1.68, color: 'var(--color-on-surface, #1E293B)' }}>
                 {data.pathway_variation.description}
               </p>
             </div>
@@ -320,8 +335,8 @@ export const LearnPage: React.FC = () => {
           <h2 id="milestones-heading" className="learn-section__heading">
             The {nodes.length} Physiological Waypoints
           </h2>
-          <p className="learn-section__desc" style={{ marginTop: '0.35rem' }}>
-            Follow the journey of {drug?.name || activeTab.label} from administration site to systemic resolution and cellular elimination.
+          <p className="learn-section__desc" style={{ marginTop: '0.4rem' }}>
+            Follow how {drug?.name || activeTab.label} moves step by step from entry to clearance.
           </p>
         </div>
 
@@ -393,25 +408,25 @@ export const LearnPage: React.FC = () => {
                   <div className="learn-milestone-badge">{stageNum}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', width: '100%' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                      <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-on-surface, #dce3f0)', margin: 0 }}>
+                      <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--color-on-surface, #1E293B)', margin: 0 }}>
                         {node.name}
                       </h3>
                       <span
                         style={{
-                          fontSize: '0.7rem',
+                          fontSize: '0.825rem',
                           fontWeight: 600,
-                          padding: '0.15rem 0.5rem',
+                          padding: '0.2rem 0.6rem',
                           borderRadius: '9999px',
-                          background: 'var(--color-surface-container, #19202a)',
-                          color: 'var(--color-on-surface-variant, #bac9cc)',
-                          border: '1px solid rgba(59, 73, 76, 0.3)',
+                          background: 'var(--color-surface-container-high, #EDF3EF)',
+                          color: 'var(--color-on-surface-variant, #475569)',
+                          border: '1px solid var(--border-subtle, #C5D8CD)',
                         }}
                       >
                         {duration} transit
                       </span>
                       {node.micro_environment_ph != null && (
                         <span className="learn-ph-badge" title="Physiological micro-environment pH">
-                          <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                          <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
                             science
                           </span>
                           pH {node.micro_environment_ph}
@@ -419,49 +434,51 @@ export const LearnPage: React.FC = () => {
                       )}
                     </div>
 
-                    <p style={{ fontSize: '0.75rem', color: 'var(--color-on-surface-variant, #bac9cc)', margin: 0 }}>
-                      <strong>Location:</strong> {node.anatomical_location} • <strong>System:</strong> {node.organ_system}
+                    <p style={{ fontSize: '0.925rem', color: 'var(--color-on-surface-variant, #475569)', margin: 0 }}>
+                      <strong style={{ color: 'var(--color-on-surface, #1E293B)' }}>Location:</strong> {node.anatomical_location} • <strong style={{ color: 'var(--color-on-surface, #1E293B)' }}>System:</strong> {node.organ_system}
                     </p>
 
                     {/* Condition Observation Badge */}
                     {node.variation && (
                       <div
                         style={{
-                          fontSize: '0.775rem',
-                          padding: '0.4rem 0.65rem',
-                          borderRadius: '6px',
-                          background: condition === 'AFTER_FOOD' ? 'rgba(78, 222, 163, 0.08)' : 'rgba(0, 229, 255, 0.08)',
-                          border: `1px solid ${condition === 'AFTER_FOOD' ? 'rgba(78, 222, 163, 0.2)' : 'rgba(0, 229, 255, 0.2)'}`,
-                          color: 'var(--color-on-surface, #dce3f0)',
+                          fontSize: '0.95rem',
+                          padding: '0.55rem 0.85rem',
+                          borderRadius: '8px',
+                          background: condition === 'AFTER_FOOD' ? 'rgba(74, 124, 89, 0.1)' : 'var(--color-primary-light, #E6F5F4)',
+                          border: `1px solid ${condition === 'AFTER_FOOD' ? 'rgba(74, 124, 89, 0.25)' : 'rgba(22, 125, 120, 0.25)'}`,
+                          color: 'var(--color-on-surface, #1E293B)',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.45rem',
-                          margin: '0.2rem 0',
+                          gap: '0.5rem',
+                          margin: '0.25rem 0',
                         }}
                       >
-                        <span className="material-symbols-outlined" style={{ fontSize: '15px', color: condition === 'AFTER_FOOD' ? '#4edea3' : '#00e5ff' }}>
+                        <span className="material-symbols-outlined" style={{ fontSize: '17px', color: condition === 'AFTER_FOOD' ? 'var(--color-secondary, #4A7C59)' : 'var(--color-primary, #167D78)' }}>
                           {condition === 'AFTER_FOOD' ? 'restaurant' : 'timer'}
                         </span>
                         <span>
-                          <strong>{condition === 'AFTER_FOOD' ? 'Fed State Observation:' : 'Fasting Observation:'}</strong>{' '}
+                          <strong style={{ color: condition === 'AFTER_FOOD' ? 'var(--color-secondary, #4A7C59)' : 'var(--color-primary, #167D78)' }}>
+                            {condition === 'AFTER_FOOD' ? 'After Meal:' : 'Empty Stomach:'}
+                          </strong>{' '}
                           {node.variation.clinical_observation}
                         </span>
                       </div>
                     )}
 
                     {/* Student-Friendly Explanation */}
-                    <p style={{ fontSize: '0.925rem', lineHeight: 1.6, color: 'var(--color-on-surface, #dce3f0)', margin: '0.25rem 0 0' }}>
+                    <p style={{ fontSize: '1.1rem', lineHeight: 1.7, color: 'var(--color-on-surface, #1E293B)', margin: '0.35rem 0 0' }}>
                       {node.general_description}
                     </p>
 
                     {/* Distinct Key Takeaway Card */}
                     {node.key_takeaway && (
                       <div className="learn-takeaway-card">
-                        <span className="material-symbols-outlined" style={{ color: 'var(--color-primary-container, #00e5ff)', fontSize: '20px' }}>
+                        <span className="material-symbols-outlined" style={{ color: 'var(--color-primary, #167D78)', fontSize: '22px' }}>
                           lightbulb
                         </span>
                         <div>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-primary-container, #00e5ff)' }}>
+                          <span style={{ fontSize: '0.825rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-primary, #167D78)' }}>
                             Key Takeaway
                           </span>
                           <p className="learn-takeaway-text">
@@ -490,20 +507,20 @@ export const LearnPage: React.FC = () => {
                     {isExpanded && (
                       <div className="learn-scientific-drawer">
                         <div>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary-container, #00e5ff)' }}>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary, #167D78)' }}>
                             Physiological Role &amp; Mechanism
                           </span>
-                          <p style={{ fontSize: '0.875rem', lineHeight: 1.65, color: 'var(--color-on-surface, #dce3f0)', margin: '0.35rem 0 0' }}>
+                          <p style={{ fontSize: '1.025rem', lineHeight: 1.7, color: 'var(--color-on-surface, #1E293B)', margin: '0.35rem 0 0' }}>
                             {node.physiological_role}
                           </p>
                         </div>
 
                         {node.key_cellular_mechanisms && node.key_cellular_mechanisms.length > 0 && (
                           <div>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-secondary, #4edea3)' }}>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-secondary, #4A7C59)' }}>
                               Key Cellular Mechanisms
                             </span>
-                            <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', lineHeight: 1.6, color: 'var(--color-on-surface-variant, #bac9cc)' }}>
+                            <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.25rem', fontSize: '1rem', lineHeight: 1.65, color: 'var(--color-on-surface-variant, #475569)' }}>
                               {node.key_cellular_mechanisms.map((mech, mi) => (
                                 <li key={mi}>{mech}</li>
                               ))}
@@ -568,7 +585,7 @@ export const LearnPage: React.FC = () => {
               Frequently Asked Questions ({drug?.name || activeTab.label})
             </h2>
             <p className="learn-section__desc" style={{ marginTop: '0.35rem' }}>
-              Structured, peer-reviewed clinical answers addressing bioavailability, metabolism, and therapeutic mechanisms.
+              Clear, science-backed answers about how this medicine works, how fast it acts, and how your body clears it.
             </p>
           </div>
 

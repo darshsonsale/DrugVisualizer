@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSelectedDrug, DRUG_CATALOG, normalizeDrugId } from '../context/SelectedDrugContext';
 import { CircularGauge } from '../components/ui/CircularGauge';
 import { Button } from '../components/ui/Button';
 import {
@@ -10,6 +11,7 @@ import {
   QuizQuestionResult,
 } from '../services/quizProgressService';
 import { UserService } from '../services/userService';
+import { ReportsService } from '../services/reportsService';
 import '../styles/progress.css';
 
 const DRUG_NAMES_BY_QUIZ: Record<string, string> = {
@@ -22,14 +24,27 @@ const DRUG_NAMES_BY_QUIZ: Record<string, string> = {
 export const ProgressPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { selectedDrugId, selectedDrug, setSelectedDrugId } = useSelectedDrug();
 
-  // Mode: show only current candidate's attempts by default, allow viewing all attempts
-  const [showAllCandidates, setShowAllCandidates] = useState<boolean>(false);
+  const urlDrug = normalizeDrugId(searchParams.get('drug'));
+  const activeDrugId = urlDrug || selectedDrugId;
+
+  useEffect(() => {
+    if (urlDrug && urlDrug !== selectedDrugId) {
+      setSelectedDrugId(urlDrug);
+    } else if (!searchParams.get('drug')) {
+      setSearchParams({ drug: activeDrugId }, { replace: true });
+    }
+  }, [urlDrug, selectedDrugId, setSelectedDrugId, searchParams, setSearchParams, activeDrugId]);
+
+  // Filter by active medicine by default
+  const [filterByActiveDrug, setFilterByActiveDrug] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(Boolean(user));
 
-  // Load quiz logs for candidate
+  // Load quiz logs strictly scoped to the current candidate
   const [logs, setLogs] = useState<LatestQuizResult[]>(() => {
-    const latest = getLatestQuizResult();
+    const latest = getLatestQuizResult(user);
     const sessionLogs = getQuizLogs(user, { filterByUser: true });
     if (latest && !sessionLogs.some((l) => l.id === latest.id)) {
       return [latest, ...sessionLogs];
@@ -43,11 +58,14 @@ export const ProgressPage: React.FC = () => {
   // Active question per quiz attempt
   const [activeQuestionMap, setActiveQuestionMap] = useState<Record<string, string>>({});
 
-  // Sync with real backend attempts when authenticated
+  // Sync with real backend attempts & reports when authenticated
   useEffect(() => {
     let isCancelled = false;
-    const sessionLogs = getQuizLogs(user, { filterByUser: !showAllCandidates });
-    const latest = getLatestQuizResult();
+    setExpandedQuizId(null);
+    setActiveQuestionMap({});
+
+    const sessionLogs = getQuizLogs(user, { filterByUser: true });
+    const latest = getLatestQuizResult(user);
     const initialCombined = latest && !sessionLogs.some((l) => l.id === latest.id)
       ? [latest, ...sessionLogs]
       : sessionLogs;
@@ -58,46 +76,92 @@ export const ProgressPage: React.FC = () => {
       return;
     }
 
+    setLogs([]);
     setLoading(true);
-    UserService.getMyAttempts()
-      .then((attempts) => {
+    Promise.all([
+      ReportsService.listReports().catch(() => []),
+      UserService.getMyAttempts().catch(() => []),
+    ])
+      .then(([reports, attempts]) => {
         if (isCancelled) return;
         const candidateName = user.name || (user.email ? user.email.split('@')[0] : 'Learner');
         const candidateEmail = user.email;
 
-        // Map genuine database attempts
-        const dbLogs: LatestQuizResult[] = attempts.map((att, idx) => {
+        // 1. Map all persisted quiz reports (Set 1, Set 2, Set 3) for this user
+        const reportLogs: LatestQuizResult[] = reports.map((rep, idx) => {
           const matchedSession = initialCombined.find(
-            (s) => s.id === att.id || s.quizId === att.quiz_id
+            (s) => s.id === rep.id || (s.drugId === rep.drug_id && Math.abs(new Date(s.submittedAt).getTime() - new Date(rep.completed_at).getTime()) < 5000)
           );
-
-          const drugName =
-            DRUG_NAMES_BY_QUIZ[att.quiz_id] ||
-            matchedSession?.drugName ||
-            att.quiz_id.replace(/^quiz-/, '').replace(/-\d+$/, '').toUpperCase();
-
           return {
-            id: att.id,
-            logNumber: attempts.length - idx,
-            userId: att.user_id,
-            quizId: att.quiz_id,
-            drugId: att.quiz_id.replace(/^quiz-/, 'drug-'),
-            drugName,
+            id: rep.id,
+            logNumber: reports.length - idx,
+            userId: rep.user_id,
+            quizId: rep.quiz_id,
+            drugId: rep.drug_id,
+            drugName: `${rep.drug_name} (${rep.set_label})`,
             userName: candidateName,
             userEmail: candidateEmail,
             userAvatar: user.avatar_url || null,
-            submittedAt: att.completed_at || att.started_at,
-            score: Math.round(att.score),
-            correctCount: att.correct_count,
-            totalQuestions: att.total_questions,
-            passed: att.passed,
+            submittedAt: rep.completed_at,
+            score: Math.round(rep.score),
+            correctCount: rep.correct_answers,
+            totalQuestions: rep.total_questions,
+            passed: rep.passed,
             questions: matchedSession?.questions || [],
           };
         });
 
-        // Retain any in-session attempt that is still being mirrored
+        // 2. Map any legacy Set 1 quiz_attempts not already covered by quiz_reports
+        const legacyAttemptLogs: LatestQuizResult[] = attempts
+          .filter((att) => {
+            const attTime = new Date(att.completed_at || att.started_at).getTime();
+            return !reportLogs.some(
+              (rl) =>
+                rl.quizId === att.quiz_id &&
+                Math.abs(new Date(rl.submittedAt).getTime() - attTime) < 5000
+            );
+          })
+          .map((att, idx) => {
+            const matchedSession = initialCombined.find(
+              (s) => s.id === att.id || s.quizId === att.quiz_id
+            );
+
+            const drugName =
+              DRUG_NAMES_BY_QUIZ[att.quiz_id] ||
+              matchedSession?.drugName ||
+              att.quiz_id.replace(/^quiz-/, '').replace(/-\d+$/, '').toUpperCase();
+
+            return {
+              id: att.id,
+              logNumber: attempts.length - idx,
+              userId: att.user_id,
+              quizId: att.quiz_id,
+              drugId: att.quiz_id.replace(/^quiz-/, 'drug-'),
+              drugName,
+              userName: candidateName,
+              userEmail: candidateEmail,
+              userAvatar: user.avatar_url || null,
+              submittedAt: att.completed_at || att.started_at,
+              score: Math.round(att.score),
+              correctCount: att.correct_count,
+              totalQuestions: att.total_questions,
+              passed: att.passed,
+              questions: matchedSession?.questions || [],
+            };
+          });
+
+        const dbLogs = [...reportLogs, ...legacyAttemptLogs].sort(
+          (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+        );
+
+        // Retain only in-session attempts belonging strictly to this user
         const extraSession = initialCombined.filter(
-          (sl) => !dbLogs.some((dl) => dl.id === sl.id)
+          (sl) =>
+            !dbLogs.some(
+              (dl) =>
+                dl.id === sl.id ||
+                Math.abs(new Date(dl.submittedAt).getTime() - new Date(sl.submittedAt).getTime()) < 5000
+            )
         );
 
         setLogs([...extraSession, ...dbLogs]);
@@ -114,7 +178,18 @@ export const ProgressPage: React.FC = () => {
     return () => {
       isCancelled = true;
     };
-  }, [user, showAllCandidates]);
+  }, [user?.id, user?.email, user?.name, user?.avatar_url]);
+
+  const displayedLogs = useMemo(() => {
+    if (!filterByActiveDrug) return logs;
+    return logs.filter((item) => {
+      const normalizedItemDrug =
+        normalizeDrugId(item.drugId) ||
+        normalizeDrugId(item.quizId?.replace(/^quiz-/, 'drug-')) ||
+        normalizeDrugId(item.drugName);
+      return normalizedItemDrug === activeDrugId;
+    });
+  }, [logs, filterByActiveDrug, activeDrugId]);
 
   const toggleExpand = (quizId: string) => {
     setExpandedQuizId((prev) => (prev === quizId ? null : quizId));
@@ -221,37 +296,52 @@ export const ProgressPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Filter Toggle: My Attempts vs All Candidates */}
+      {/* My Attempts Summary + Active Medicine Filter */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <button
-            type="button"
-            className={`quiz-set-pill ${!showAllCandidates ? 'quiz-set-pill--active' : ''}`}
-            onClick={() => setShowAllCandidates(false)}
-            style={{ cursor: 'pointer' }}
-          >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="quiz-set-pill quiz-set-pill--active">
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
               person
             </span>
-            <span>My Quiz Attempts ({!showAllCandidates ? logs.length : getQuizLogs(user, { filterByUser: true }).length})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`quiz-set-pill ${showAllCandidates ? 'quiz-set-pill--active' : ''}`}
-            onClick={() => setShowAllCandidates(true)}
-            style={{ cursor: 'pointer' }}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-              group
-            </span>
-            <span>All Candidate Attempts</span>
-          </button>
+            <span>My Quiz Attempts ({logs.length})</span>
+          </div>
         </div>
 
         <span style={{ fontSize: '0.8rem', color: 'var(--color-on-surface-variant)' }}>
-          Showing {logs.length} {logs.length === 1 ? 'assessment attempt' : 'assessment attempts'}
+          Showing {displayedLogs.length} {displayedLogs.length === 1 ? 'assessment attempt' : 'assessment attempts'}
         </span>
+      </div>
+
+      {/* Active Medicine Selector & Filter */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`quiz-set-pill ${!filterByActiveDrug ? 'quiz-set-pill--active' : ''}`}
+            onClick={() => setFilterByActiveDrug(false)}
+            style={{ cursor: 'pointer' }}
+          >
+            <span>All Medicines ({logs.length})</span>
+          </button>
+          {DRUG_CATALOG.map((drugItem) => {
+            const isSelected = filterByActiveDrug && activeDrugId === drugItem.id;
+            return (
+              <button
+                key={drugItem.id}
+                type="button"
+                className={`quiz-set-pill ${isSelected ? 'quiz-set-pill--active' : ''}`}
+                onClick={() => {
+                  setSelectedDrugId(drugItem.id);
+                  setFilterByActiveDrug(true);
+                  setSearchParams({ drug: drugItem.id });
+                }}
+                style={{ cursor: 'pointer' }}
+              >
+                <span>{drugItem.shortName}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 2. LIST OF QUIZ ATTEMPTS */}
@@ -265,23 +355,34 @@ export const ProgressPage: React.FC = () => {
               Loading candidate assessment history...
             </p>
           </div>
-        ) : logs.length === 0 ? (
+        ) : displayedLogs.length === 0 ? (
           <div className="quiz-results-card" style={{ maxWidth: '640px', width: '100%', margin: '2rem auto', textAlign: 'center', padding: '2.5rem' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '48px', color: 'var(--color-primary)' }}>
               history_edu
             </span>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-on-surface)', margin: '0.5rem 0' }}>
-              No Assessment Attempts Found for {user?.name || 'this Account'}
+              {filterByActiveDrug
+                ? `No Assessment Attempts Found for ${selectedDrug.name}`
+                : `No Assessment Attempts Found for ${user?.name || 'this Account'}`}
             </h3>
             <p style={{ fontSize: '0.875rem', color: 'var(--color-on-surface-variant)', maxWidth: '440px', margin: '0 auto 1.5rem' }}>
-              You have not taken any quizzes under this account yet. Take an assessment to see your scores and scientific answers recorded here!
+              {filterByActiveDrug
+                ? `You haven't completed a quiz for ${selectedDrug.name} yet. Take the ${selectedDrug.shortName} quiz or view all medicines.`
+                : 'You have not taken any quizzes under this account yet. Take an assessment to see your scores and scientific answers recorded here!'}
             </p>
-            <Button variant="primary" onClick={() => navigate('/quiz')} icon="quiz">
-              Take a Quiz Assessment
-            </Button>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <Button variant="primary" onClick={() => navigate(`/quiz?drug=${encodeURIComponent(activeDrugId)}`)} icon="quiz">
+                Take {selectedDrug.shortName} Quiz
+              </Button>
+              {filterByActiveDrug && logs.length > 0 && (
+                <Button variant="outline" onClick={() => setFilterByActiveDrug(false)}>
+                  View All Medicines ({logs.length})
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
-          logs.map((quiz, quizIdx) => {
+          displayedLogs.map((quiz, quizIdx) => {
             const isExpanded = expandedQuizId === quiz.id;
             const questions = quiz.questions || [];
             const activeQId =

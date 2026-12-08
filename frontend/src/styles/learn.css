@@ -47,7 +47,7 @@
   border-radius: 9999px;
   background: var(--color-primary-light);
   border: 1px solid rgba(22, 125, 120, 0.25);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -79,11 +79,11 @@
 }
 
 .learn-subtitle {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--color-on-surface-variant);
+  font-size: 1.2rem;
+  line-height: 1.65;
+  color: var(--color-on-surface-variant, #475569);
   margin: 0;
-  max-width: 760px;
+  max-width: 780px;
 }
 
 /* 4 Metrics Highlight Grid */
@@ -130,7 +130,7 @@
 }
 
 .learn-metric-card__label {
-  font-size: 0.675rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -138,14 +138,14 @@
 }
 
 .learn-metric-card__val {
-  font-size: 1.5rem;
+  font-size: 1.7rem;
   font-weight: 800;
   color: var(--color-on-surface);
 }
 
 .learn-metric-card__desc {
   margin-top: 0.35rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--color-on-surface-variant);
 }
 
@@ -156,13 +156,25 @@
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
+  animation: learnFadeSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes learnFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .learn-section__tag {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.675rem;
+  font-size: 0.825rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -191,10 +203,10 @@
 }
 
 .learn-section__desc {
-  font-size: 0.95rem;
-  color: var(--color-on-surface-variant);
-  line-height: 1.6;
-  max-width: 680px;
+  font-size: 1.125rem;
+  color: var(--color-on-surface-variant, #475569);
+  line-height: 1.65;
+  max-width: 720px;
   margin: 0;
 }
 
@@ -341,7 +353,7 @@
   border-radius: 9999px;
   background: var(--color-primary-light);
   color: var(--color-primary);
-  font-size: 0.85rem;
+  font-size: 0.925rem;
   font-weight: 700;
   border: 1px solid rgba(22, 125, 120, 0.25);
   text-decoration: none;
@@ -391,13 +403,20 @@
 }
 
 .learn-clinical-note {
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius-md, 8px);
+  padding: 1.1rem 1.35rem;
+  border-radius: var(--radius-md, 10px);
   background: var(--color-surface-container-high);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.35rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.learn-clinical-note:hover {
+  transform: translateY(-1px);
+  border-color: rgba(22, 125, 120, 0.38);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ----------------------------------------------------
@@ -432,7 +451,7 @@
   background: transparent;
   border: none;
   color: var(--color-on-surface-variant);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -469,7 +488,7 @@
   background: var(--color-primary-light);
   border: 1px solid rgba(22, 125, 120, 0.25);
   color: var(--color-primary);
-  font-size: 0.725rem;
+  font-size: 0.825rem;
   font-weight: 700;
 }
 
@@ -477,19 +496,25 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.85rem 1.15rem;
+  padding: 0.95rem 1.2rem;
   border-radius: var(--radius-md, 8px);
   background: var(--color-primary-light);
   border-left: 3px solid var(--color-primary);
   margin-top: 0.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.learn-takeaway-card:hover {
+  transform: translateX(2px);
+  box-shadow: var(--shadow-sm);
 }
 
 .learn-takeaway-text {
-  font-size: 0.875rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--color-on-surface);
-  margin: 0;
+  margin: 0.15rem 0 0;
 }
 
 /* ----------------------------------------------------
@@ -499,12 +524,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.4rem 0.85rem;
+  padding: 0.5rem 0.95rem;
   border-radius: 6px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   color: var(--color-on-surface-variant);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -543,7 +568,7 @@
 }
 
 .learn-glossary-title {
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -575,14 +600,14 @@
 }
 
 .learn-term-tag {
-  font-size: 0.8rem;
+  font-size: 0.925rem;
   font-weight: 700;
   color: var(--color-on-surface);
 }
 
 .learn-term-def {
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--color-on-surface-variant);
   margin: 0;
 }
@@ -593,13 +618,27 @@
   gap: 0.35rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--color-on-surface-variant);
 }
 
 .learn-reference-item {
   font-family: monospace;
-  font-size: 0.72rem;
-  line-height: 1.4;
+  font-size: 0.8rem;
+  line-height: 1.45;
   color: #64748b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-section,
+  .learn-scientific-drawer {
+    animation: none !important;
+  }
+  .learn-metric-card,
+  .learn-milestone-row,
+  .learn-milestone-btn,
+  .learn-clinical-note,
+  .learn-takeaway-card {
+    transition: none !important;
+  }
 }

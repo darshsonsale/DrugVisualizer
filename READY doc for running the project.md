@@ -86,6 +86,23 @@ Extract the zip file to any directory on your computer (e.g., `D:\PROJECTS\DRUG 
    ```
    *(Replace `your_postgres_password` with your actual local PostgreSQL password).*
 
+5. **Initialize Database Data (Choose Option A or Option B):**
+
+   * **Option A: Instant Import from Database Export (`database_export.sql`) [RECOMMENDED]**  
+     The complete database dump containing all schemas, tables, constraints, and seed data is already exported in the zip folder:
+     ```bash
+     # From the project root in terminal / cmd:
+     psql -U postgres -d drug_visualizer_dev -f database_export.sql
+     ```
+     *(Or open `database_export.sql` in pgAdmin Query Tool and press Execute / F5).*
+
+   * **Option B: Run Automated Migrations & Seeders via npm:**
+     ```bash
+     cd backend
+     npm run migrate:up
+     npm run db:seed
+     ```
+
 ---
 
 ### STEP 3: Backend Installation & Launch

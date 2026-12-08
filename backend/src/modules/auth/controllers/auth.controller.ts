@@ -1,12 +1,38 @@
 import type { Request, Response, NextFunction } from 'express';
 import { authService, toUserProfileDto } from '../services/auth.service.js';
+import { config } from '../../../config/index.js';
 import { UnauthorizedError, BadRequestError } from '../../../common/errors/AppError.js';
 import type { ApiResponse } from '../../../common/types/index.js';
 import type {
   AuthSessionResponseDto,
   GoogleAuthUrlResponseDto,
-  UserProfileDto
+  UserProfileDto,
+  RegisterResponseDto,
+  ForgotPasswordResponseDto,
+  VerifyOtpResponseDto,
+  ResetPasswordResponseDto
 } from '../dto/auth.dto.js';
+
+const SESSION_COOKIE_NAME = 'drugtrek_session';
+
+function setSessionCookie(res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config.isProduction,
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  });
+}
+
+function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config.isProduction,
+    path: '/'
+  });
+}
 
 export class AuthController {
   /**
@@ -44,6 +70,7 @@ export class AuthController {
       }
 
       const session: AuthSessionResponseDto = await authService.handleGoogleCallback(code, state);
+      setSessionCookie(res, session.token);
 
       // If browser navigated directly (popup or redirect), deliver session via postMessage/redirect
       const acceptsHtml = req.headers['accept']?.includes('text/html');
@@ -119,6 +146,7 @@ export class AuthController {
       }
 
       const session: AuthSessionResponseDto = await authService.authenticateWithGoogleIdToken(idToken);
+      setSessionCookie(res, session.token);
       const response: ApiResponse<AuthSessionResponseDto> = {
         success: true,
         data: session,
@@ -160,18 +188,80 @@ export class AuthController {
   /**
    * POST /api/v1/auth/register
    * Registers a new regular user with username, email, and password.
+   * Does NOT set a session cookie; user must sign in after registration.
    */
   public async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const session = await authService.registerWithPassword(req.body);
-      const response: ApiResponse<AuthSessionResponseDto> = {
+      const registration = await authService.registerWithPassword(req.body);
+      const response: ApiResponse<RegisterResponseDto> = {
         success: true,
-        data: session,
+        data: registration,
         meta: {
           timestamp: new Date().toISOString()
         }
       };
       res.status(201).json(response);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/forgot-password
+   * Requests a single-use password reset token.
+   */
+  public async forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authService.requestPasswordReset(req.body.email, req.body.portal);
+      const response: ApiResponse<ForgotPasswordResponseDto> = {
+        success: true,
+        data: result,
+        meta: {
+          timestamp: new Date().toISOString()
+        }
+      };
+      res.status(200).json(response);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/verify-otp
+   * Verifies a 6-digit email OTP and returns a short-lived single-use resetToken.
+   */
+  public async verifyOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authService.verifyPasswordResetOtp(req.body.email, req.body.otp);
+      const response: ApiResponse<VerifyOtpResponseDto> = {
+        success: true,
+        data: result,
+        meta: {
+          timestamp: new Date().toISOString()
+        }
+      };
+      res.status(200).json(response);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/reset-password
+   * Verifies reset token, updates password with bcrypt, and clears active session cookie.
+   */
+  public async resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authService.resetPassword(req.body.token, req.body.newPassword);
+      clearSessionCookie(res);
+      const response: ApiResponse<ResetPasswordResponseDto> = {
+        success: true,
+        data: result,
+        meta: {
+          timestamp: new Date().toISOString()
+        }
+      };
+      res.status(200).json(response);
     } catch (err) {
       next(err);
     }
@@ -184,6 +274,7 @@ export class AuthController {
   public async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const session = await authService.loginWithPassword(req.body);
+      setSessionCookie(res, session.token);
       const response: ApiResponse<AuthSessionResponseDto> = {
         success: true,
         data: session,
@@ -204,6 +295,7 @@ export class AuthController {
   public async loginAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const session = await authService.loginAdministrator(req.body);
+      setSessionCookie(res, session.token);
       const response: ApiResponse<AuthSessionResponseDto> = {
         success: true,
         data: session,
@@ -219,10 +311,11 @@ export class AuthController {
 
   /**
    * POST /api/v1/auth/logout
-   * Safe logout endpoint to signal session termination.
+   * Safe logout endpoint to signal session termination and clear session cookie.
    */
   public async logout(_req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      clearSessionCookie(res);
       const response: ApiResponse<{ message: string }> = {
         success: true,
         data: {
